@@ -52,6 +52,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 30px; }
 .formula { font-family: var(--mono); color: var(--accent-2); }
 
 .launch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(90deg, rgba(94,234,212,0.12), rgba(94,234,212,0.03)); border: 1px solid #2f6a62; border-radius: var(--radius); padding: 14px 18px; }
+.launch > div { flex: 1 1 300px; min-width: 0; }
 .launch .code { font-family: var(--mono); font-size: 0.75rem; color: var(--accent-2); letter-spacing: 0.08em; }
 .launch strong { display: block; font-size: 1.05rem; }
 .launch span.d { color: var(--muted); font-size: 0.88rem; }
