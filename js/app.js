@@ -4,7 +4,7 @@
   function show(id, focus) {
     if (TABS.indexOf(id) < 0) id = TABS[0];
     TABS.forEach(function (t) {
-      var panel = document.getElementById(t), tab = document.getElementById('tab-' + t), on = t === id;
+      var panel = document.getElementById('panel-' + t), tab = document.getElementById('tab-' + t), on = t === id;
       panel.hidden = !on;
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
@@ -26,7 +26,6 @@
   });
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   show(decodeURIComponent(location.hash.replace(/^#/, '')));
-  if (location.hash) window.addEventListener('load', function () { window.scrollTo(0, 0); });
 
   // Beat-frequency visualizer (illustrative; no audio)
   var a = document.getElementById('bf1'), b = document.getElementById('bf2');
