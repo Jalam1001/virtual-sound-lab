@@ -143,7 +143,7 @@ const AUDIO_HOOK = () => {
   await pr.goto(BASE); await pr.click('#tab-diagnostics'); await pr.click('#panel-diagnostics .launch a'); await pr.waitForLoadState('load');
   rec('Return nav', 'Diagnostics → E.01 link opens v1.2', /hearing-assessment\.html$/.test(pr.url()) && /v1\.2/.test(await pr.locator('footer').innerText()));
   await pr.goto(BASE + '#entrainment'); await pr.click('#panel-entrainment .launch a'); await pr.waitForLoadState('load');
-  rec('Return nav', 'Entrainment → E.02 link opens v0.1', /dual-frequency-lab\.html$/.test(pr.url()) && /v0\.1/.test(await pr.locator('h1').innerText()));
+  rec('Return nav', 'Entrainment → E.02 link opens v0.2', /dual-frequency-lab\.html$/.test(pr.url()) && /v0\.2/.test(await pr.locator('h1').innerText()));
   await pr.context().close();
 
   // links
@@ -223,10 +223,98 @@ const AUDIO_HOOK = () => {
   const p5 = await newPage({ width: 1280, height: 900 }, 'e02');
   resp = await p5.goto(BASE + 'dual-frequency-lab.html', { waitUntil: 'load' });
   rec('E.02', 'HTTP status', resp.status() === 200, resp.status());
-  rec('E.02', 'no visible single-tone generator', await p5.locator('#singleMode').isHidden() && await p5.locator('#dualMode').isVisible());
+  // --- E.02 v0.2: three modes ---
+  const modeState = () => p5.evaluate(() => ({ s: !document.getElementById('singleMode').hidden, d: !document.getElementById('dualMode').hidden, p: !document.getElementById('pulseMode').hidden, prim: ['singleTab', 'dualTab', 'pulseTab'].filter(id => document.getElementById(id).classList.contains('primary')).join(',') }));
+  const silentAll = () => p5.evaluate(() => { let m = 0; for (const t of window.__audio.taps) for (const an of [t.L, t.R]) { const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (let i = d.length - 4800; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); } return m; });
+  const waitPeak = async (freqs, ok, tries = 24) => { let pk = null; for (let k = 0; k < tries; k++) { pk = await p5.evaluate(f => window.__peaks(undefined, f), freqs); if (pk && ok(pk)) break; await p5.waitForTimeout(250); } return pk; };
+  rec('E.02', 'title is E.02 — Acoustic Frequency and Entrainment Laboratory v0.2', /Acoustic Frequency and Entrainment Laboratory v0\.2/.test(await p5.locator('h1').innerText()));
+  const tabsTxt = await p5.$$eval('#singleTab, #dualTab, #pulseTab', b => b.map(x => x.textContent));
+  let ms = await modeState();
+  rec('E.02 modes', 'three mode buttons; Single frequency shown by default', tabsTxt.join('|') === '1 · Single frequency|2 · Dual frequency|3 · Pulsed tone' && ms.s && !ms.d && !ms.p && ms.prim === 'singleTab', tabsTxt.join(', ') + ' · ' + JSON.stringify(ms));
+  // ---- Single frequency ----
+  rec('E.02 single', 'defaults: 440 Hz, sine, volume 10%', await p5.textContent('#display') === '440 Hz' && await p5.inputValue('#shape') === 'sine' && await p5.inputValue('#vol') === '10' && await p5.textContent('#voltext') === '10%');
+  const shapes = await p5.$$eval('#shape option', o => o.map(x => x.textContent));
+  rec('E.02 single', 'waveform selector: sine, triangle, square, sawtooth', shapes.join(',') === 'sine,triangle,square,sawtooth', shapes.join(','));
+  await p5.fill('#freq', '1000'); await p5.dispatchEvent('#freq', 'change');
+  const d1000 = await p5.textContent('#display'), sl1000 = +(await p5.inputValue('#slider'));
+  await p5.click('button[data-d="10"]'); const dPlus = await p5.textContent('#display');
+  await p5.click('button[data-d="-1"]'); const dMinus = await p5.textContent('#display');
+  rec('E.02 single', 'exact-frequency input, log slider sync, ±10/±1 buttons', d1000 === '1000 Hz' && Math.abs(sl1000 - 5663) <= 1 && dPlus === '1010 Hz' && dMinus === '1009 Hz', d1000 + ', slider ' + sl1000 + ', +10 → ' + dPlus + ', −1 → ' + dMinus);
+  await p5.evaluate(() => { const s = document.getElementById('slider'); s.value = 10000 * Math.log(50) / Math.log(1000); s.dispatchEvent(new Event('input', { bubbles: true })); });
+  const dSl = await p5.textContent('#display');
+  rec('E.02 single', 'log slider sets frequency (slider at 1000 Hz position, integer slider step)', Math.abs(parseFloat(dSl) - 1000) <= 1, dSl);
+  const wavePix = () => p5.evaluate(() => { const c = document.getElementById('wave'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  const pixStopped = await wavePix();
+  await p5.evaluate(() => { window.__audio.targets = []; });
+  await p5.click('#play');
+  const spk = await waitPeak([1000, 700, 3000], pk => pk.L.peak > 0.045 && pk.L[1000] > -60);
+  const sTargets = await p5.evaluate(() => window.__audio.targets.slice());
+  rec('E.02 single', 'Play / hold tone: status, default gain 0.05 (10% × 0.5)', await p5.textContent('#status') === 'Holding tone' && sTargets.includes(0.05), 'targets ' + sTargets.join(','));
+  rec('E.02 single', 'output spectrum peaks at 1,000 Hz; peak level ≈ 0.05', spk && spk.L[1000] > spk.L[700] + 30 && spk.L.peak <= 0.0505 && spk.R[1000] > -60, spk && JSON.stringify({ L1000: spk.L[1000].toFixed(1), L700: spk.L[700].toFixed(1), R1000: spk.R[1000].toFixed(1), peak: spk.L.peak.toFixed(4) }));
+  await p5.waitForTimeout(300);
+  const pixPlaying = await wavePix();
+  rec('E.02 single', 'live waveform canvas draws the audio signal while playing', pixPlaying > pixStopped * 2 && pixPlaying > 2000, 'drawn pixels stopped ' + pixStopped + ' → playing ' + pixPlaying);
+  await p5.selectOption('#shape', 'square');
+  const sq = await waitPeak([1000, 3000, 2000], pk => pk.L[3000] > -70);
+  rec('E.02 single', 'waveform selector changes the live tone (square → odd harmonic at 3 kHz)', sq && sq.L[3000] > sq.L[2000] + 20, sq && JSON.stringify({ L3000: sq.L[3000].toFixed(1), L2000: sq.L[2000].toFixed(1) }));
+  await p5.locator('#vol').fill('100');
+  const sMax = await waitPeak([1000], pk => pk.L.peak > 0.3);
+  const sMaxT = await p5.evaluate(() => Math.max(...window.__audio.targets));
+  rec('E.02 single', 'volume 100% → gain 0.5 max; square-wave peak stays below 1.0 (no clipping)', sMaxT === 0.5 && sMax.L.peak < 1, 'max target ' + sMaxT + ', square peak ' + sMax.L.peak.toFixed(4));
+  await p5.selectOption('#shape', 'sine');
+  const sinMax = await waitPeak([1000], pk => pk.L.peak > 0.45 && pk.L.peak < 0.52);
+  rec('E.02 single', 'sine at volume 100% peaks at ≈ 0.5', sinMax.L.peak <= 0.5 + 1e-3 && sinMax.L.peak > 0.45, sinMax.L.peak.toFixed(4));
+  await p5.locator('#vol').fill('10');
+  await p5.click('#stop'); await p5.waitForTimeout(600);
+  rec('E.02 single', 'Stop → status Stopped, output silent', await p5.textContent('#status') === 'Stopped' && await silentAll() < 1e-3, 'max ' + (await silentAll()).toExponential(2));
+  // sweeps
+  const readF = () => p5.evaluate(() => parseFloat(document.getElementById('display').textContent));
+  await p5.fill('#lo', '200'); await p5.fill('#hi', '2000'); await p5.fill('#dur', '2'); await p5.selectOption('#scale', 'log');
+  await p5.click('#sweep'); const t0 = Date.now(); await p5.waitForTimeout(150);
+  const swStatus = await p5.textContent('#status'); const fs = [];
+  for (let k = 0; k < 6; k++) { fs.push(await readF()); await p5.waitForTimeout(250); }
+  await p5.waitForTimeout(Math.max(0, 2600 - (Date.now() - t0)));
+  const swEnd = await p5.textContent('#status'), fEnd = await readF();
+  const mono2 = fs.every((f, i) => i === 0 || f >= fs[i - 1]);
+  rec('E.02 sweep', 'log sweep 200 → 2000 Hz in 2 s: rises monotonically, ends holding 2000 Hz', swStatus === 'Sweeping' && mono2 && fs[0] >= 200 && fs[fs.length - 1] < 2000 && /Sweep complete/.test(swEnd) && fEnd === 2000, 'samples ' + fs.join(', ') + ' · end: ' + swEnd + ' ' + fEnd);
+  // log midpoint vs linear midpoint
+  await p5.click('#stop');
+  const midAt = async scale => { await p5.selectOption('#scale', scale); await p5.fill('#dur', '4'); await p5.click('#sweep'); await p5.waitForTimeout(2000); const f = await readF(); await p5.click('#stop'); return f; };
+  const fLog = await midAt('log'), fLin = await midAt('linear');
+  rec('E.02 sweep', 'mid-sweep frequency: log ≈ 632 Hz (geometric) vs linear ≈ 1100 Hz', fLog > 450 && fLog < 850 && fLin > 900 && fLin < 1300, 'log ' + fLog + ' Hz, linear ' + fLin + ' Hz at ~2 s of 4 s');
+  await p5.selectOption('#scale', 'log'); await p5.fill('#dur', '4');
+  await p5.click('#sweep'); await p5.waitForTimeout(1000); await p5.click('#hold');
+  const h1 = await readF(); await p5.waitForTimeout(700); const h2 = await readF();
+  rec('E.02 sweep', 'Hold current frequency freezes the sweep and keeps the tone playing', h1 === h2 && await p5.textContent('#status') === 'Holding tone' && h1 > 200 && h1 < 2000, h1 + ' → ' + h2 + ' Hz, ' + await p5.textContent('#status'));
+  await p5.click('#stop'); await p5.waitForTimeout(150);
+  await p5.check('#loop'); await p5.fill('#dur', '1'); await p5.click('#sweep'); await p5.waitForTimeout(1600);
+  rec('E.02 sweep', 'Repeat sweep loops past its duration', await p5.textContent('#status') === 'Sweeping');
+  await p5.click('#stop'); await p5.uncheck('#loop'); await p5.waitForTimeout(150);
+  rec('E.02 sweep', 'Stop during sweep → Stopped', await p5.textContent('#status') === 'Stopped');
+  await p5.fill('#lo', '5'); await p5.click('#sweep');
+  rec('E.02 sweep', 'invalid sweep settings rejected (start 5 Hz)', await p5.textContent('#status') === 'Invalid sweep settings');
+  await p5.fill('#lo', '20');
+  // ---- mode switching stops audio ----
+  await p5.click('#play'); await waitPeak([1000], pk => pk.L.peak > 0.04);
+  await p5.click('#dualTab'); await p5.waitForTimeout(700);
+  ms = await modeState(); const sil1 = await silentAll();
+  rec('E.02 modes', 'Single → Dual while playing: single tone stops, only Dual panel shown', ms.d && !ms.s && !ms.p && ms.prim === 'dualTab' && await p5.textContent('#status') === 'Stopped' && sil1 < 1e-3, JSON.stringify(ms) + ' · residual ' + sil1.toExponential(2));
+  await p5.click('#dualPlay'); await p5.waitForTimeout(800);
+  await p5.click('#pulseTab'); await p5.waitForTimeout(600);
+  ms = await modeState(); const sil2 = await silentAll();
+  rec('E.02 modes', 'Dual → Pulsed while playing: dual sound stops, only Pulsed panel shown', ms.p && !ms.s && !ms.d && ms.prim === 'pulseTab' && await p5.textContent('#dualStatus') === 'Stopped' && sil2 < 1e-3, JSON.stringify(ms) + ' · residual ' + sil2.toExponential(2));
+  await p5.click('#pulsePlay'); await p5.waitForTimeout(800);
+  await p5.click('#singleTab'); await p5.waitForTimeout(600);
+  ms = await modeState(); const sil3 = await silentAll();
+  rec('E.02 modes', 'Pulsed → Single while playing: pulsed sound stops, only Single panel shown', ms.s && !ms.d && !ms.p && await p5.textContent('#pulseStatus') === 'Stopped' && sil3 < 1e-3, JSON.stringify(ms) + ' · residual ' + sil3.toExponential(2));
+  await p5.click('#pulseTab'); await p5.click('#pulsePlay'); await p5.waitForTimeout(800); await p5.click('#dualTab'); await p5.waitForTimeout(600);
+  const sil4 = await silentAll();
+  rec('E.02 modes', 'Pulsed → Dual while playing: pulsed sound stops', await p5.textContent('#pulseStatus') === 'Stopped' && sil4 < 1e-3, 'residual ' + sil4.toExponential(2));
+  // ---- Dual frequency ----
+  await p5.click('#dualTab');
   rec('E.02', 'default playback volume 10%', await p5.inputValue('#dv') === '10');
   const m0 = await p5.textContent('#metrics');
-  rec('E.02', 'beat & mean for 400/410', /beat frequency: 10\.00 Hz/.test(m0) && /Mean frequency: 405\.00 Hz/.test(m0), m0);
+  rec('E.02', 'beat & mean for 400/410', /(difference|beat frequency): 10\.00 Hz/i.test(m0) && /Mean frequency: 405\.00 Hz/.test(m0), m0);
   await p5.fill('#fa', '440'); await p5.dispatchEvent('#fa', 'change'); await p5.fill('#fb', '446.5'); await p5.dispatchEvent('#fb', 'change');
   const m1 = await p5.textContent('#metrics');
   rec('E.02', 'independent Frequency 1/2 → beat 6.50, mean 443.25', /6\.50 Hz/.test(m1) && /443\.25 Hz/.test(m1), m1);
@@ -241,7 +329,7 @@ const AUDIO_HOOK = () => {
   const nonBlank = await p5.evaluate(() => ['wa', 'wb', 'ws'].every(id => { const c = document.getElementById(id), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 1000; }));
   rec('E.02', 'canvas waveform plots render (3 canvases non-blank)', nonBlank);
   await p5.click('#match');
-  rec('E.02', 'preset Match frequencies → beat 0', /beat frequency: 0\.00 Hz/.test(await p5.textContent('#metrics')) && await p5.inputValue('#fb') === await p5.inputValue('#fa'));
+  rec('E.02', 'preset Match frequencies → beat 0', /(difference|beat frequency): 0\.00 Hz/i.test(await p5.textContent('#metrics')) && await p5.inputValue('#fb') === await p5.inputValue('#fa'));
   await p5.click('#cancel');
   rec('E.02', 'preset Opposite phase → equal freq, amps 100%, phase 180°', await p5.textContent('#phaseText') === '180°' && await p5.inputValue('#aa') === '100' && await p5.inputValue('#ab') === '100' && /0\.00 Hz/.test(await p5.textContent('#metrics')));
   const cv2 = await canvSnap();
@@ -287,6 +375,67 @@ const AUDIO_HOOK = () => {
   await p5.selectOption('#duration', '0'); await p5.click('#dualPlay'); await p5.waitForTimeout(400);
   await p5.selectOption('#duration', '60'); await p5.waitForTimeout(150);
   rec('E.02', 'changing duration while playing stops sound', await p5.textContent('#dualStatus') === 'Stopped');
+  // ---- Pulsed tone (isochronic) ----
+  await p5.click('#pulseTab');
+  rec('E.02 pulsed', 'defaults: carrier 400 Hz, pulse rate 5 Hz, volume 10%', await p5.inputValue('#carrier') === '400' && await p5.inputValue('#rate') === '5' && await p5.inputValue('#pv') === '10' && await p5.textContent('#pvText') === '10%');
+  const presetTxt = await p5.$$eval('#presets button', b => b.map(x => x.textContent));
+  const presetRates = [];
+  for (let i = 0; i < presetTxt.length; i++) { await p5.click('#presets button >> nth=' + i); presetRates.push(await p5.inputValue('#rate')); }
+  rec('E.02 pulsed', 'presets Delta 2, Theta 5, Alpha 10, Beta 20, Gamma 40 Hz set the pulse rate', presetTxt.join('|') === 'Delta 2 Hz|Theta 5 Hz|Alpha 10 Hz|Beta 20 Hz|Gamma 40 Hz' && presetRates.join(',') === '2,5,10,20,40', presetTxt.join(', ') + ' → ' + presetRates.join(','));
+  const pdOpts = await p5.$$eval('#pd option', o => o.map(x => x.value + ':' + x.textContent));
+  rec('E.02 pulsed', 'duration selector options', pdOpts.join('|') === '30:30 seconds|60:1 minute|120:2 minutes|0:Until stopped', pdOpts.join(', '));
+  const envRate = () => p5.evaluate(() => {
+    const tap = window.__audio.taps[window.__audio.taps.length - 1], an = tap.L, d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d);
+    const blk = Math.round(tap.sr / 1000), env = []; for (let i = 0; i + blk <= d.length; i += blk) { let m = 0; for (let j = i; j < i + blk; j++) m = Math.max(m, Math.abs(d[j])); env.push(m); }
+    const mx = Math.max(...env), on = env.map(v => v > mx / 2); const rises = []; for (let i = 1; i < on.length; i++) if (on[i] && !on[i - 1]) rises.push(i);
+    const iv = rises.slice(1).map((r, i) => r - rises[i]); const per = iv.length ? iv.reduce((a, b) => a + b, 0) / iv.length : NaN;
+    return { peak: mx, rate: 1000 / per, duty: on.filter(Boolean).length / on.length, rises: rises.length };
+  });
+  const pulseCase = async (carrier, rate) => {
+    await p5.fill('#carrier', String(carrier)); await p5.dispatchEvent('#carrier', 'change'); await p5.fill('#rate', String(rate)); await p5.dispatchEvent('#rate', 'change');
+    await p5.evaluate(() => { window.__audio.connects = []; });
+    await p5.click('#pulsePlay');
+    const pk = await waitPeak([carrier, carrier * 1.5], x => x.L.peak > 0.04, 30); await p5.waitForTimeout(800);
+    const e = await envRate(); const g = await p5.evaluate(() => window.__audio.gains.filter(x => !x.__tap).slice(-1)[0].gain.value);
+    return { pk, e, g, status: await p5.textContent('#pulseStatus') };
+  };
+  const pc1 = await pulseCase(400, 10);
+  rec('E.02 pulsed', 'Alpha 10 Hz on 400 Hz carrier: plays, master gain 0.05 (10%/200)', pc1.status === 'Playing' && Math.abs(pc1.g - 0.05) < 1e-9, 'status ' + pc1.status + ', master ' + pc1.g);
+  rec('E.02 pulsed', 'carrier frequency in output = 400 Hz', pc1.pk && pc1.pk.L[400] > pc1.pk.L[600] + 20, pc1.pk && JSON.stringify({ L400: pc1.pk.L[400].toFixed(1), L600: pc1.pk.L[600].toFixed(1) }));
+  rec('E.02 pulsed', 'measured pulse rate ≈ 10 Hz, ~50% duty, peak ≤ 0.05', Math.abs(pc1.e.rate - 10) < 0.6 && pc1.e.duty > 0.4 && pc1.e.duty < 0.6 && pc1.e.peak <= 0.0505, 'rate ' + pc1.e.rate.toFixed(2) + ' Hz, duty ' + pc1.e.duty.toFixed(2) + ', peak ' + pc1.e.peak.toFixed(4));
+  await p5.click('#pulseStop'); await p5.waitForTimeout(300);
+  rec('E.02 pulsed', 'Stop → Stopped, silent', await p5.textContent('#pulseStatus') === 'Stopped' && await silentAll() < 1e-3);
+  const pc2 = await pulseCase(1000, 5);
+  rec('E.02 pulsed', 'Theta 5 Hz on 1,000 Hz carrier: measured rate ≈ 5 Hz, carrier 1,000 Hz', Math.abs(pc2.e.rate - 5) < 0.4 && pc2.pk.L[1000] > pc2.pk.L[1500] + 20, 'rate ' + pc2.e.rate.toFixed(2) + ' Hz, L1000 ' + pc2.pk.L[1000].toFixed(1));
+  await p5.locator('#pv').fill('100'); await p5.waitForTimeout(600);
+  const pMax = await envRate();
+  rec('E.02 pulsed', 'volume 100% → peak ≤ 0.5 (no clipping)', pMax.peak <= 0.5 + 1e-3 && pMax.peak > 0.4, 'peak ' + pMax.peak.toFixed(4));
+  await p5.locator('#pv').fill('10');
+  await p5.fill('#carrier', '450'); await p5.dispatchEvent('#carrier', 'change'); await p5.waitForTimeout(150);
+  rec('E.02 pulsed', 'changing carrier while playing stops sound', await p5.textContent('#pulseStatus') === 'Stopped');
+  await p5.click('#pulsePlay'); await p5.waitForTimeout(500); await p5.click('#presets button >> nth=4'); await p5.waitForTimeout(150);
+  rec('E.02 pulsed', 'choosing a preset while playing stops sound (Gamma 40 Hz set)', await p5.textContent('#pulseStatus') === 'Stopped' && await p5.inputValue('#rate') === '40');
+  const pc3 = await pulseCase(400, 40);
+  rec('E.02 pulsed', 'Gamma 40 Hz: measured rate ≈ 40 Hz', Math.abs(pc3.e.rate - 40) < 2, 'rate ' + pc3.e.rate.toFixed(2) + ' Hz');
+  await p5.click('#pulseStop');
+  const pc4 = await pulseCase(400, 2);
+  rec('E.02 pulsed', 'Delta 2 Hz: measured rate ≈ 2 Hz', Math.abs(pc4.e.rate - 2) < 0.3 || (pc4.e.rises <= 2 && pc4.e.duty > 0.3), 'rate ' + (isFinite(pc4.e.rate) ? pc4.e.rate.toFixed(2) : 'n/a (window ' + pc4.e.rises + ' rises)') + ', duty ' + pc4.e.duty.toFixed(2));
+  await p5.click('#pulseStop');
+  await p5.fill('#rate', '0'); await p5.dispatchEvent('#rate', 'change'); await p5.click('#pulsePlay'); await p5.waitForTimeout(300);
+  rec('E.02 pulsed', 'invalid pulse rate (0) rejected', await p5.textContent('#pulseStatus') === 'Check frequency and pulse rate');
+  await p5.fill('#rate', '5'); await p5.dispatchEvent('#rate', 'change');
+  await p5.selectOption('#pd', '30'); await p5.click('#pulsePlay'); await p5.waitForTimeout(500);
+  const pNow = await p5.textContent('#pulseStatus'); await p5.waitForTimeout(30200);
+  rec('E.02 pulsed', '30-second duration auto-stops', pNow === 'Playing' && await p5.textContent('#pulseStatus') === 'Stopped', pNow + ' → ' + await p5.textContent('#pulseStatus'));
+  // overflow in each mode at 390 px
+  const pm = await newPage({ width: 390, height: 844 }, 'e02');
+  await pm.goto(BASE + 'dual-frequency-lab.html', { waitUntil: 'load' });
+  const ov = [];
+  for (const m of ['singleTab', 'dualTab', 'pulseTab']) { await pm.click('#' + m); await pm.waitForTimeout(150); ov.push(m + ':' + await pm.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)); }
+  rec('Responsive', 'E.02 at 390 px: no horizontal overflow in Single, Dual and Pulsed modes', ov.every(x => x.endsWith(':0') || /:-/.test(x)), ov.join(' '));
+  if (SHOTS) { await pm.click('#pulseTab'); await pm.screenshot({ path: '/workspace/vsl-e02-v02-mobile-pulsed.png', fullPage: true }); }
+  await pm.context().close();
+  if (SHOTS) { await p5.click('#singleTab'); await p5.evaluate(() => window.scrollTo(0, 0)); await p5.screenshot({ path: '/workspace/vsl-e02-v02.png' }); }
   rec('E.02', 'return bar present at top', await p5.evaluate(() => document.querySelector('nav.vsl-return a').getAttribute('href') === 'index.html#entrainment'));
   await p5.context().close();
 
