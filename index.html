@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1113">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Virtual Sound Laboratory: an open, browser-based scientific laboratory on sound, human physiology, health and vitality — diagnostics, entrainment, musical affinity and therapeutics.">
+  <title>Virtual Sound Laboratory</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 14h3l2-7 3 14 3-18 3 20 3-14 2 5h5" fill="none" stroke="#5eead4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+      <div>
+        <h1>Virtual Sound Laboratory</h1>
+        <p class="sub">Sound, human physiology, health and vitality · <span id="version">v0.1.0</span></p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Research modules">
+      <a role="tab" id="tab-diagnostics" href="#diagnostics" aria-controls="diagnostics" aria-selected="true">Diagnostics</a>
+      <a role="tab" id="tab-entrainment" href="#entrainment" aria-controls="entrainment" aria-selected="false">Entrainment</a>
+      <a role="tab" id="tab-musical-affinity" href="#musical-affinity" aria-controls="musical-affinity" aria-selected="false">Musical Affinity</a>
+      <a role="tab" id="tab-therapeutics" href="#therapeutics" aria-controls="therapeutics" aria-selected="false">Therapeutics</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ DIAGNOSTICS ============ -->
+    <section id="diagnostics" class="tab" role="tabpanel" aria-labelledby="tab-diagnostics">
+      <div class="module-head">
+        <p class="eyebrow">Module 01</p>
+        <h2>Diagnostic and Functional Assessment</h2>
+        <p class="lede">Sound enables communication, spatial awareness, emotional experience and environmental perception. This module investigates human auditory function and individual differences in hearing, providing an accessible experiment as a starting point for studying sound and human vitality.</p>
+      </div>
+
+      <div class="launch">
+        <div><span class="code">EXPERIMENT E.01 · v1.2</span><strong>Hearing Range Assessment</strong><span class="d">Find the lowest and highest tones you can hear on your own device, averaged over four trials.</span></div>
+        <a class="btn" href="hearing-assessment.html">Open E.01</a>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>The auditory system</h3>
+          <p>The outer ear collects pressure waves, the middle ear transmits vibrations through the eardrum and ossicles, and the cochlea converts mechanical motion into neural signals through sensory hair cells. Different cochlear regions respond preferentially to different frequencies: higher frequencies near the base and lower frequencies toward the apex. The brain integrates these signals into perceptions of pitch, loudness, timbre and spatial location.</p>
+          <div class="figure">
+            <svg viewBox="0 0 600 95" role="img" aria-label="Auditory pathway: outer ear (sound collection), middle ear (mechanical transfer), inner ear (neural transduction)"><g fill="#1f3338" stroke="#79d9d0"><rect x="5" y="10" width="180" height="65" rx="8"/><rect x="210" y="10" width="180" height="65" rx="8"/><rect x="415" y="10" width="180" height="65" rx="8"/></g><g fill="#e8eef0" font-size="14" text-anchor="middle" font-family="system-ui, sans-serif"><text x="95" y="38" font-weight="600">Outer ear</text><text x="95" y="58" fill="#9aabb0">Sound collection</text><text x="300" y="38" font-weight="600">Middle ear</text><text x="300" y="58" fill="#9aabb0">Mechanical transfer</text><text x="505" y="38" font-weight="600">Inner ear</text><text x="505" y="58" fill="#9aabb0">Neural transduction</text><text x="197" y="47" fill="#5eead4">→</text><text x="402" y="47" fill="#5eead4">→</text></g></svg>
+            <p class="caption">Auditory pathway: sound collection → mechanical transmission → neural transduction.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Frequency range and aging</h3>
+          <p>The conventional young-adult audible range is approximately 20 Hz to 20 kHz under suitable conditions. These are not universal boundaries. Audibility depends on intensity, individual physiology, environmental noise and the frequency response of the playback equipment. Frequency range and hearing sensitivity are distinct: a tone may become audible at a higher intensity.</p>
+          <p>Age-related hearing loss generally affects higher frequencies more strongly. Changes in cochlear structures and neural pathways, noise exposure, previous ear disease and other factors contribute to variability. Low-frequency sensitivity can also decline, though typically less than high-frequency sensitivity. Extended high-frequency audiometry and low-frequency threshold research provide useful context, but population measurements cannot be directly equated with a home speaker test.</p>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>E.01 — Experimental procedure</h3>
+          <p>Choose a comfortable volume or use the optional 1,000 Hz reference tone and a separate sound meter for approximate calibration. Increase frequency until the sound first becomes audible, record that boundary, and continue until it becomes inaudible. Repeat four times. The application displays averaged results only after all four trials, with an optional age comparison. All data remain in the browser for the session.</p>
+          <p>The result measures the combined listener, device and environment, not an isolated physiological threshold. A reference level at 1 kHz does not calibrate the entire spectrum. Age comparisons are approximate; do not interpret them as a clinical diagnosis. The age-group reference bands shown inside E.01 are rough illustrative values carried over from E.01 v1.2, not a verified normative dataset. Professional audiometry is appropriate when hearing difficulties are concerning.</p>
+        </div>
+        <div class="card">
+          <h3>Hearing preservation</h3>
+          <p>Excessive sound exposure can permanently damage auditory structures. Comfortable listening levels, reduced exposure to loud noise and appropriate professional assessment help preserve auditory function. This is relevant to every other module because hearing is a principal interface for acoustic stimulation.</p>
+          <p class="note">E.01 is a perception experiment, not a medical or diagnostic test. Keep volume comfortable and never raise it to chase an inaudible tone.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Scientific references</h3>
+        <ol class="refs">
+          <li>National Institute on Deafness and Other Communication Disorders (NIDCD). <a href="https://www.nidcd.nih.gov/health/how-do-we-hear" target="_blank" rel="noopener">How Do We Hear?</a> National Institutes of Health.<span class="finding">Explains auditory physiology, including the frequency mapping of hair cells along the cochlea.</span></li>
+          <li>National Institute on Deafness and Other Communication Disorders (NIDCD). <a href="https://www.nidcd.nih.gov/health/age-related-hearing-loss" target="_blank" rel="noopener">Age-Related Hearing Loss (Presbycusis)</a>. National Institutes of Health.<span class="finding">Describes age-related changes in hearing, contributing factors and prevention.</span></li>
+          <li>Kurakata K, Mizunami T, Sato H, Inukai Y. (2008). Effect of ageing on hearing thresholds in the low frequency region. <i>Journal of Low Frequency Noise, Vibration and Active Control</i>, 27(3), 175–184. <a href="https://doi.org/10.1260/026309208785844095" target="_blank" rel="noopener">doi:10.1260/026309208785844095</a><span class="finding">Compared young adults (around 20 years) with adults over 60: median low-frequency thresholds of the older group were about 10 dB higher, while older listeners retained comparatively good low-frequency sensitivity relative to their higher-frequency hearing.</span></li>
+          <li>Wang M, Ai Y, Han Y, Fan Z, Shi P, Wang H. (2021). Extended high-frequency audiometry in healthy adults with different age groups. <i>Journal of Otolaryngology – Head &amp; Neck Surgery</i>, 50, 52. <a href="https://doi.org/10.1186/s40463-021-00534-w" target="_blank" rel="noopener">doi:10.1186/s40463-021-00534-w</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/34446093/" target="_blank" rel="noopener">PubMed 34446093</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8394048/" target="_blank" rel="noopener">PMC8394048</a><span class="finding">162 healthy adults aged 21–70 with normal conventional audiograms: extended high-frequency (9–20 kHz) thresholds worsened with age from the 31–40 group onward, and no responses to 20 kHz were recorded in the 51–60 group.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ ENTRAINMENT ============ -->
+    <section id="entrainment" class="tab" role="tabpanel" aria-labelledby="tab-entrainment" hidden>
+      <div class="module-head">
+        <p class="eyebrow">Module 02</p>
+        <h2>Frequency Interaction and Neural Entrainment</h2>
+        <p class="lede">The human body is a nonlinear, adaptive dynamical system containing interconnected oscillatory processes. Sound introduces external excitation through the auditory system. This module investigates whether acoustic frequency interactions and rhythmic stimulation can modify perception, neural activity and physiological responses in measurable ways.</p>
+      </div>
+
+      <div class="launch">
+        <div><span class="code">EXPERIMENT E.02 · v0.1</span><strong>Dual-Frequency Laboratory</strong><span class="d">Two independent tones, monaural or binaural playback, beat calculation and waveform plots.</span></div>
+        <a class="btn" href="dual-frequency-lab.html">Open E.02</a>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>Wave mechanics and forced vibration</h3>
+          <p>Sound is a mechanical pressure wave characterized by frequency, amplitude, wavelength and phase. Superposition combines instantaneous pressure variations, producing constructive or destructive interference. Cancellation at a location is not the same as damping, which dissipates energy.</p>
+          <p>A simple forced damped oscillator obeys <span class="formula">m x″ + c x′ + k x = F₀ cos(ωt)</span>. Mass, damping and stiffness determine the frequency response. Excitation near resonance may amplify motion, as in structural dynamics. The human body is not a single mechanical oscillator; neural transduction, feedback and nonlinear coupling complicate the response. Mechanical resonance is a useful research analogy, not proof of a particular biological effect.</p>
+        </div>
+        <div class="card">
+          <h3>Beating and acoustic stimulation</h3>
+          <p>Two nearby frequencies produce an amplitude envelope with beat frequency <span class="formula">|f₂ − f₁|</span>. For example, 400 Hz and 410 Hz produce 10 Hz beating when combined. Monaural beats contain physical amplitude modulation in the acoustic signal. Binaural beats present separate frequencies to each ear through stereo headphones, with beat perception arising through neural processing. Isochronic tones use repeated amplitude pulses. The presence of a beat does not prove neural entrainment.</p>
+        </div>
+      </div>
+
+      <div class="card viz">
+        <h3>Beat-frequency visualizer</h3>
+        <label class="row" for="bf1"><span>Frequency 1</span><output id="bf1v">400 Hz</output></label>
+        <input id="bf1" type="range" min="380" max="420" value="400" aria-label="Frequency 1">
+        <label class="row" for="bf2"><span>Frequency 2</span><output id="bf2v">410 Hz</output></label>
+        <input id="bf2" type="range" min="380" max="420" value="410" aria-label="Frequency 2">
+        <p class="readout">Beat frequency: <b><output id="beatv">10</output> Hz</b> <span>Mean frequency: <b><output id="meanv">405</output> Hz</b></span></p>
+        <div class="figure">
+          <svg id="beatsvg" viewBox="0 0 600 140" role="img" aria-label="Combined waveform and beat envelope"><line x1="0" y1="70" x2="600" y2="70" stroke="#29363a"/><path id="bwave" fill="none" stroke="#79d9d0" stroke-width="1"/><path id="benv" fill="none" stroke="#e4ad60" stroke-dasharray="4 3"/></svg>
+        </div>
+        <div class="legend"><span><i style="background:#79d9d0"></i>Combined waveform</span><span><i style="background:#e4ad60"></i>Beat envelope</span></div>
+        <p class="caption">Illustrative waveform over 0.3 seconds; this diagram does not play audio.</p>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>Neural oscillations</h3>
+          <p>EEG measures electrical activity with conventional bands. These bands have overlapping functions and are not exclusive mental states. Auditory rhythmic stimulation can elicit synchronized neural responses; demonstrating a change in endogenous oscillations or a health outcome requires additional evidence.</p>
+          <table class="bands"><thead><tr><th>Band</th><th>Range</th></tr></thead><tbody>
+            <tr><td>Delta</td><td>0.5–4 Hz</td></tr><tr><td>Theta</td><td>4–8 Hz</td></tr><tr><td>Alpha</td><td>8–13 Hz</td></tr><tr><td>Beta</td><td>13–30 Hz</td></tr><tr><td>Gamma</td><td>above ≈ 30 Hz</td></tr>
+          </tbody></table>
+        </div>
+        <div class="card">
+          <h3>Research findings</h3>
+          <p>Tal and colleagues (2017) used MEG while listeners heard syncopated rhythms containing no net energy at the pulse frequency, and found enhanced auditory-cortex activity and phase locking at the missing pulse — supporting the idea that the brain can generate rhythmic responses not explicitly present in the stimulus spectrum.</p>
+          <p>Orozco Perez and colleagues (2020) compared binaural beats with monaural beats using EEG in a single-blind, active-controlled design. Both entrained the cortex at the beat frequency, binaural beats more weakly than monaural beats, and binaural beats alone elicited cross-frequency connectivity; no mood modulation was found. Stimulation methods can therefore produce different neural responses without producing measurable mood benefits.</p>
+          <p>Ingendoh and colleagues (2023) systematically reviewed 14 studies of binaural-beat brainwave entrainment: five supported the hypothesis, eight reported contradictory findings and one reported mixed findings. Methodological heterogeneity limits generalization. The evidence supports further controlled research rather than claims of universal healing frequencies.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>E.02 — Experimental application</h3>
+        <p>The prototype provides independent frequency and amplitude controls, waveform visualization, beat calculation, monaural and binaural playback, volume and duration controls. Test 400 and 410 Hz through speakers in monaural mode and stereo headphones in binaural mode, at comfortable volume. Compare perceived beating and subjective responses. Physical stereo separation and playback should be confirmed on your own device and headphones.</p>
+        <p>Future controlled studies could compare silence, single tones, monaural beats and binaural beats using matched sound levels and randomized presentation. EEG, heart rate, heart rate variability and respiration may provide objective measurements. Subjective relaxation alone does not demonstrate neural synchronization or therapeutic efficacy.</p>
+      </div>
+
+      <div class="card">
+        <h3>Scientific references</h3>
+        <ol class="refs">
+          <li>Tal I, Large EW, Rabinovitch E, Wei Y, Schroeder CE, Poeppel D, Zion Golumbic E. (2017). Neural entrainment to the beat: the “missing-pulse” phenomenon. <i>Journal of Neuroscience</i>, 37(26), 6331–6341. <a href="https://doi.org/10.1523/JNEUROSCI.2500-16.2017" target="_blank" rel="noopener">doi:10.1523/JNEUROSCI.2500-16.2017</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/28559379/" target="_blank" rel="noopener">PubMed 28559379</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5490067/" target="_blank" rel="noopener">PMC5490067</a></li>
+          <li>Orozco Perez HD, Dumas G, Lehmann A. (2020). Binaural beats through the auditory pathway: from brainstem to connectivity patterns. <i>eNeuro</i>, 7(2), ENEURO.0232-19.2020. <a href="https://www.eneuro.org/content/7/2/ENEURO.0232-19.2020" target="_blank" rel="noopener">eNeuro</a> · <a href="https://doi.org/10.1523/ENEURO.0232-19.2020" target="_blank" rel="noopener">doi:10.1523/ENEURO.0232-19.2020</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7082494/" target="_blank" rel="noopener">PMC7082494</a></li>
+          <li>Ingendoh RM, Posny ES, Heine A. (2023). Binaural beats to entrain the brain? A systematic review of the effects of binaural beat stimulation on brain oscillatory activity, and the implications for psychological research and intervention. <i>PLoS ONE</i>, 18(5), e0286023. <a href="https://doi.org/10.1371/journal.pone.0286023" target="_blank" rel="noopener">doi:10.1371/journal.pone.0286023</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/37205669/" target="_blank" rel="noopener">PubMed 37205669</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10198548/" target="_blank" rel="noopener">PMC10198548</a></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ MUSICAL AFFINITY ============ -->
+    <section id="musical-affinity" class="tab" role="tabpanel" aria-labelledby="tab-musical-affinity" hidden>
+      <div class="module-head">
+        <p class="eyebrow">Module 03</p>
+        <h2>Musical Affinity</h2>
+        <p class="lede">Why are individuals drawn to particular music, and can that attraction be related to measurable properties of sound?</p>
+      </div>
+      <div class="card">
+        <span class="forthcoming">Forthcoming</span>
+        <h3>Scope</h3>
+        <p>This module will investigate individual attraction to music and whether it is associated with measurable acoustic signatures. Candidate descriptors include:</p>
+        <ul>
+          <li><b>Frequency distributions</b> — the spectral balance of a piece or recording across low, mid and high frequencies.</li>
+          <li><b>Harmonics</b> — overtone structure, timbre and the consonance or dissonance of combined tones.</li>
+          <li><b>Rhythm</b> — tempo, meter, pulse clarity and syncopation, building on the beat-perception research in the Entrainment module.</li>
+          <li><b>Nonlinear resonance hypotheses</b> — whether preference relates to how nonlinear auditory and neural systems respond to particular combinations of frequencies and rhythms. These are hypotheses to be tested, not established mechanisms.</li>
+        </ul>
+        <p>Preference is also shaped by culture, familiarity, memory, context and hearing ability; acoustic descriptors alone are not expected to explain it.</p>
+        <p class="note">Detailed scientific content, references and experiments for this module are forthcoming. No experiments have been completed or published yet.</p>
+      </div>
+    </section>
+
+    <!-- ============ THERAPEUTICS ============ -->
+    <section id="therapeutics" class="tab" role="tabpanel" aria-labelledby="tab-therapeutics" hidden>
+      <div class="module-head">
+        <p class="eyebrow">Module 04</p>
+        <h2>Therapeutics</h2>
+        <p class="lede">How sound and music may influence physiological regulation, rehabilitation and health — and what the evidence does and does not show.</p>
+      </div>
+      <div class="card">
+        <span class="forthcoming">Forthcoming</span>
+        <h3>Scope</h3>
+        <p>This module will examine the potential health applications of sound and music, distinguishing established clinical practice from hypotheses that still require controlled study:</p>
+        <ul>
+          <li><b>Physiological regulation</b> — responses of breathing, heart rate, heart rate variability and arousal to sound and music.</li>
+          <li><b>Clinical music therapy</b> — structured interventions delivered by qualified therapists, and the evidence for specific conditions and outcomes.</li>
+          <li><b>Rehabilitation</b> — uses of rhythm and music in motor, speech and cognitive rehabilitation.</li>
+          <li><b>Potential health applications</b> — sleep, stress, pain and healthy aging, assessed outcome by outcome against the published evidence.</li>
+        </ul>
+        <p>Many cultures have long traditions of chanting, drumming, singing and sound in healing and contemplative practice. These traditions will be recognized briefly and respectfully, without treating them as evidence of efficacy.</p>
+        <p class="note">Detailed scientific content, references and experiments for this module are forthcoming. Nothing in this laboratory is a medical treatment, and no therapeutic efficacy is claimed.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <nav aria-label="Related projects">
+      <a href="https://jalam1001.github.io/virtual-light-panel/">Virtual Light Panel</a>
+      <a href="https://jalam1001.github.io/human-vitality-healthspan/">Human Vitality &amp; Healthspan</a>
+      <a href="https://jalam1001.github.io/bio/">Javed Alam's Bio</a>
+      <a href="https://github.com/Jalam1001/virtual-sound-lab">GitHub repository</a>
+    </nav>
+    <p>Research and education instrument, not a medical device. No diagnostic or therapeutic claims. Keep volume comfortable. No accounts, analytics, cookies or stored personal data.</p>
+    <p class="ver">Virtual Sound Laboratory · v0.1.0</p>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
