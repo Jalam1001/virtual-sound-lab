@@ -93,8 +93,56 @@ const AUDIO_HOOK = () => {
   rec('Main', 'Diagnostics: E.01 launch link near top', await page.locator('#panel-diagnostics .launch a[href="hearing-assessment.html"]').count() === 1);
   rec('Main', 'Diagnostics: auditory pathway SVG present', await page.locator('#panel-diagnostics svg[aria-label^="Auditory pathway"]').count() === 1);
   rec('Main', 'Entrainment: E.02 launch link near top', await page.locator('#panel-entrainment .launch a[href="dual-frequency-lab.html"]').count() === 1);
-  const forth = await page.locator('#panel-musical-affinity .forthcoming, #panel-therapeutics .forthcoming').count();
-  rec('Main', 'Musical Affinity & Therapeutics marked Forthcoming', forth === 2);
+  const forth = await page.locator('#panel-therapeutics .forthcoming').count();
+  rec('Main', 'Therapeutics still marked Forthcoming', forth === 1);
+  rec('Main', 'Musical Affinity no longer a "Forthcoming" placeholder', await page.locator('#panel-musical-affinity span.forthcoming:not(.status)').count() === 0);
+
+  // ---------- Module 03 — Musical Affinity ----------
+  for (const [vpName, vp] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]]) {
+    const mp = await newPage(vp, 'module03');
+    const mr = await mp.goto(BASE + '#musical-affinity', { waitUntil: 'load' });
+    await mp.locator('#ma-poster').scrollIntoViewIfNeeded();
+    await mp.waitForFunction(() => { const i = document.getElementById('ma-poster'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
+    const info = await mp.evaluate(() => { const i = document.getElementById('ma-poster'); return { h2: document.querySelector('#panel-musical-affinity h2').textContent, nw: i.naturalWidth, src: i.currentSrc.split('/').pop(), alt: i.alt.length, w: Math.round(i.getBoundingClientRect().width), vw: document.documentElement.clientWidth, full: i.closest('a').getAttribute('href') }; });
+    rec('Module 03', vpName + ': landing tab shows heading "Module 03 — Musical Affinity"', mr.status() === 200 && info.h2 === 'Module 03 — Musical Affinity' && await mp.locator('#panel-musical-affinity').isVisible(), info.h2);
+    rec('Module 03', vpName + ': poster loads (naturalWidth > 0), responsive copy, alt text, links full-size PNG', info.nw > 0 && info.alt > 80 && info.full === 'musical-affinity/assets/module-03-overview.png' && info.w <= info.vw, JSON.stringify(info));
+    if (vpName === 'desktop') {
+      const abs = await mp.locator('#ma-abstract').innerText();
+      const need = ['Music is a complex physical phenomenon that interacts with the human auditory system', 'Synchronization, entrainment, resonance and nonlinear dynamical interactions', 'Large-scale computational studies and controlled social experiments', 'This module integrates scientific knowledge and practical experimentation through two complementary components.'];
+      rec('Module 03', 'introductory abstract present (4 paragraphs, supplied text)', need.every(t => abs.includes(t)) && await mp.locator('#ma-abstract p').count() === 4);
+      const pa = await mp.locator('#ma-part-a').boundingBox(), pb = await mp.locator('#ma-part-b').boundingBox();
+      rec('Module 03', 'Part A and Part B cards equally prominent (side by side, same size)', Math.abs(pa.width - pb.width) < 2 && Math.abs(pa.y - pb.y) < 2, Math.round(pa.width) + '×' + Math.round(pa.height) + ' vs ' + Math.round(pb.width) + '×' + Math.round(pb.height));
+      const full = await fetch(BASE + 'musical-affinity/assets/module-03-overview.png');
+      rec('Module 03', 'full-size poster PNG served', full.status === 200 && /png/.test(full.headers.get('content-type') || ''), full.status + ' ' + full.headers.get('content-type') + ' ' + full.headers.get('content-length') + ' bytes');
+      for (const [label, sel, path, h2] of [['Part A', '#ma-part-a', 'musical-affinity/part-a-literature/', 'Part A — Literature Review'], ['Part B', '#ma-part-b', 'musical-affinity/part-b-experiments/', 'Part B — Laboratory Experiments']]) {
+        await mp.goto(BASE + '#musical-affinity', { waitUntil: 'load' });
+        const [resp2] = await Promise.all([mp.waitForNavigation({ waitUntil: 'load' }), mp.click(sel)]);
+        const ok = resp2 && resp2.status() === 200 && mp.url().endsWith(path) && (await mp.locator('main h2').first().innerText()) === h2;
+        const fcount = await mp.locator('.deliverables .status.forthcoming').count();
+        const note = await mp.locator('#status-note').innerText();
+        rec('Module 03', label + ' link opens (HTTP ' + (resp2 && resp2.status()) + ') with 4 deliverables marked "Forthcoming — not yet published"', ok && fcount === 4 && /not yet published|No experiments have been published yet|No literature review content/.test(note), mp.url());
+        const tabOn = await mp.locator('.tabs a[aria-current="page"]').innerText();
+        rec('Module 03', label + ': top nav present with Musical Affinity active', tabOn === 'Musical Affinity' && await mp.locator('.tabs a').count() === 4);
+        await mp.click('.sibling a.back'); await mp.waitForLoadState('load'); await mp.waitForTimeout(200);
+        rec('Module 03', label + ': back link returns to the Musical Affinity tab', mp.url().endsWith('index.html#musical-affinity') && await mp.locator('#panel-musical-affinity').isVisible() && await mp.locator('#tab-musical-affinity').getAttribute('aria-selected') === 'true', mp.url());
+        await mp.goto(BASE + path, { waitUntil: 'load' }); await mp.click('.crumbs a.up'); await mp.waitForLoadState('load'); await mp.waitForTimeout(200);
+        rec('Module 03', label + ': breadcrumb returns to Module 03', await mp.locator('#panel-musical-affinity').isVisible());
+        await mp.goto(BASE + path, { waitUntil: 'load' });
+        const brokenLocal = [];
+        for (const href of await mp.$$eval('main a[href], footer a[href]', as => as.map(a => a.href))) { const r3 = await fetch(href.split('#')[0], { headers: { 'user-agent': 'Mozilla/5.0' } }).catch(e => ({ status: 'ERR' })); if (!(r3.status >= 200 && r3.status < 300)) brokenLocal.push(href + ' ' + r3.status); }
+        rec('Module 03', label + ': every link on the page resolves (2xx)', brokenLocal.length === 0, brokenLocal.join(' | ') || 'all 2xx');
+      }
+      await mp.goto(BASE + 'musical-affinity/part-a-literature/'); await mp.click('.sibling a.next'); await mp.waitForLoadState('load');
+      rec('Module 03', 'Part A → Part B sibling link', mp.url().endsWith('musical-affinity/part-b-experiments/'));
+      await mp.click('.sibling a.prev'); await mp.waitForLoadState('load');
+      rec('Module 03', 'Part B → Part A sibling link', mp.url().endsWith('musical-affinity/part-a-literature/'));
+      await mp.goto(BASE + 'musical-affinity/', { waitUntil: 'load' }); await mp.waitForTimeout(800);
+      rec('Module 03', 'musical-affinity/ folder URL redirects to the tab', mp.url().endsWith('index.html#musical-affinity') && await mp.locator('#panel-musical-affinity').isVisible(), mp.url());
+      const noE = await mp.evaluate(() => !/E\.0[3-9]/.test(document.body.innerText));
+      rec('Module 03', 'no new experiment numbers or results introduced', noE && !(await mp.locator('#panel-musical-affinity').innerText()).match(/\b\d+(\.\d+)?\s?%/));
+    }
+    await mp.context().close();
+  }
   const noExpNums = await page.evaluate(() => !/E\.0[3-9]/.test(document.body.innerText));
   rec('Main', 'no experiment numbers beyond E.02', noExpNums);
   const noScholar = await page.evaluate(() => [...document.querySelectorAll('a')].every(a => !/scholar\.google|pubmed\.ncbi\.nlm\.nih\.gov\/\?term/.test(a.href)));
@@ -123,12 +171,13 @@ const AUDIO_HOOK = () => {
       const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (o > 0) over.push(t + ':' + o);
     }
-    for (const f of ['hearing-assessment.html', 'dual-frequency-lab.html']) {
+    for (const f of ['hearing-assessment.html', 'dual-frequency-lab.html', 'musical-affinity/part-a-literature/', 'musical-affinity/part-b-experiments/']) {
       await p.goto(BASE + f, { waitUntil: 'load' }); await p.waitForTimeout(100);
       const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (o > 0) over.push(f + ':' + o);
     }
-    rec('Responsive', name + ': no horizontal overflow (4 tabs + E.01 + E.02)', over.length === 0, over.join(' ') || '0 px');
+    rec('Responsive', name + ': no horizontal overflow (4 tabs + E.01 + E.02 + Module 03 Part A/B)', over.length === 0, over.join(' ') || '0 px');
+    if (SHOTS) { await p.goto(BASE + '#musical-affinity', { waitUntil: 'load' }); await p.evaluate(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; })); await p.waitForTimeout(1500); await p.screenshot({ path: '/workspace/vsl-musical-affinity-' + name.split(' ')[0] + '.png', fullPage: true }); }
     if (SHOTS && name.startsWith('mobile')) { await p.goto(BASE + '#diagnostics', { waitUntil: 'load' }); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-mobile.png' }); }
     if (SHOTS && name.startsWith('desktop')) { await p.goto(BASE + '#diagnostics', { waitUntil: 'load' }); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-desktop.png' }); }
     await p.context().close();

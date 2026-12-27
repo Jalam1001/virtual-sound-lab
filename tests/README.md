@@ -5,5 +5,5 @@ Headless Chromium (Playwright) checks for the four tabs, deep links, responsive 
     npm i playwright && npx playwright install chromium
     BASE=https://jalam1001.github.io/virtual-sound-lab/ node tests/acceptance.js
 
-Optional: LIVE=1 also checks the bio and Human Vitality pages; SHOTS=1 saves screenshots to /workspace.
+Covers Module 03 (Musical Affinity landing, poster, abstract, Part A/B navigation). Optional: LIVE=1 also checks the bio and Human Vitality pages; SHOTS=1 saves screenshots to /workspace.
 Headless checks do not replace listening tests on a real Android device with stereo headphones.
