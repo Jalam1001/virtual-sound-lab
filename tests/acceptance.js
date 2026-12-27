@@ -46,6 +46,96 @@ const AUDIO_HOOK = () => {
   };
 };
 
+
+// ---------- Module 03 Part A (Phase 2): published literature review ----------
+const PA = 'musical-affinity/part-a-literature/';
+const strip = h => h.replace(/<\/?(i|em|b|strong|a|span)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+const normTxt = t => t.replace(/\s+/g, ' ').trim();
+async function doiRegistered(doi) {
+  try { const r = await fetch('https://doi.org/api/handles/' + doi); const j = await r.json(); return j.responseCode === 1 ? (j.values || []).filter(v => v.type === 'URL').map(v => v.data.value)[0] || 'registered' : null; } catch (e) { return null; }
+}
+async function partA(mp) {
+  const UA = { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Mobile Safari/537.36' };
+  const pages = { short: PA + 'summary.html', review: PA + 'literature-review.html', refs: PA + 'references.html' };
+  const posterSrc = {};
+  for (const [k, path] of Object.entries(pages)) {
+    const r = await mp.goto(BASE + path + '?v=' + Date.now(), { waitUntil: 'load' });
+    const h2 = await mp.locator('main .module-head h2').innerText();
+    const eyebrow = await mp.locator('main .module-head .eyebrow').innerText();
+    rec('Part A', k + ': HTTP ' + r.status() + ', Module 03 · Part A heading', r.status() === 200 && /Module 03/i.test(eyebrow) && /Part A/i.test(eyebrow) && h2.length > 5, h2);
+    if (k !== 'refs') {
+      await mp.waitForFunction(() => { const i = document.getElementById('pa-poster'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
+      const pi = await mp.evaluate(() => { const i = document.getElementById('pa-poster'); const fig = document.getElementById('pa-poster-fig'); const first = document.querySelector('main > .module-head').nextElementSibling; return { src: i.getAttribute('src'), srcset: i.closest('picture').querySelector('source').getAttribute('srcset'), nw: i.naturalWidth, ratio: +(i.getBoundingClientRect().width / i.getBoundingClientRect().height).toFixed(3), fit: getComputedStyle(i).objectFit, top: first === fig, cur: i.currentSrc.split('/').pop(), full: i.closest('a').getAttribute('href') }; });
+      posterSrc[k] = pi.src + '|' + pi.srcset;
+      rec('Part A', k + ': Part A poster loads at the top, undistorted (1.5:1), links the full-size PNG', pi.nw > 0 && pi.top && Math.abs(pi.ratio - 1.5) < 0.01 && pi.full === '../assets/module-03-part-a-poster.png', JSON.stringify(pi));
+      const tr = await mp.locator('a.to-refs').first();
+      const [nr] = await Promise.all([mp.waitForNavigation({ waitUntil: 'load' }), tr.click()]);
+      rec('Part A', k + ': references link opens references.html (HTTP ' + (nr && nr.status()) + ')', nr && nr.status() === 200 && mp.url().endsWith(PA + 'references.html') && (await mp.locator('main .module-head h2').innerText()) === 'Scientific references');
+      await mp.goto(BASE + path, { waitUntil: 'load' });
+      await mp.click('.article-nav a.back'); await mp.waitForLoadState('load'); await mp.waitForTimeout(200);
+      rec('Part A', k + ': back link returns to the Module 03 landing tab', mp.url().endsWith('index.html#musical-affinity') && await mp.locator('#panel-musical-affinity').isVisible(), mp.url());
+      await mp.goto(BASE + path, { waitUntil: 'load' });
+      // full text of the supplied article is present
+      const srcName = k === 'short' ? 'source/07-module-03-part-a-summary-revised.html' : 'source/08-module-03-part-a-comprehensive-review.html';
+      const srcHtml = await (await fetch(BASE + srcName + '?v=' + Date.now())).text();
+      const art = normTxt(await mp.locator('article.article').innerText());
+      const paras = [...srcHtml.matchAll(/<p>(.*?)<\/p>/gs)].map(m => strip(m[1])).filter(t => t.length > 40 && !/^(Short scientific summary|Comprehensive interdisciplinary)/.test(t));
+      const missing = paras.filter(t => { const eq = /P\(r\) = Cr|dθ\/dt|r −α from rank|r−α from rank/.test(t); return eq ? !(art.includes(t.slice(0, 20)) && art.includes(t.slice(-80))) : !art.includes(t); });
+      const heads = [...srcHtml.matchAll(/<h2>(.*?)<\/h2>/g)].map(m => strip(m[1]));
+      const headsOk = heads.every(h => art.includes(h));
+      rec('Part A', k + ': complete supplied article present (' + paras.length + ' paragraphs, ' + heads.length + ' headings, verbatim)', missing.length === 0 && headsOk && paras.length >= (k === 'short' ? 10 : 30), missing.map(t => t.slice(0, 60)).join(' | ') || 'all present');
+      // citations link to existing reference anchors
+      const cites = await mp.$$eval('a.cite', as => as.map(a => [a.textContent, a.getAttribute('href')]));
+      const refsHtml = await (await fetch(BASE + pages.refs + '?v=' + Date.now())).text();
+      const badCites = cites.filter(([, h]) => !refsHtml.includes('id="' + h.split('#')[1] + '"'));
+      rec('Part A', k + ': ' + cites.length + ' author–year citations link to existing reference entries', cites.length >= (k === 'short' ? 8 : 15) && badCites.length === 0, badCites.map(c => c[0]).join(', ') || 'ok');
+    }
+    if (k === 'review') {
+      const toc = await mp.$$eval('#toc a[href^="#"]', as => as.map(a => a.getAttribute('href')));
+      const missingT = await mp.evaluate(ids => ids.filter(h => !document.getElementById(h.slice(1))), toc);
+      rec('Part A', 'review: table of contents has 9 section anchors, all resolve', toc.length === 9 && missingT.length === 0, toc.length + ' anchors' + (missingT.length ? ' · missing ' + missingT.join(',') : ''));
+      await mp.click('#toc a[href="' + toc[6] + '"]'); await mp.waitForTimeout(500);
+      const vis = await mp.evaluate(h => { const e = document.getElementById(h.slice(1)); const r = e.getBoundingClientRect(); const hdr = document.querySelector('header.top').getBoundingClientRect().bottom; return { top: Math.round(r.top), hdr: Math.round(hdr), hash: location.hash }; }, toc[6]);
+      rec('Part A', 'review: clicking a TOC entry scrolls its heading into view below the sticky header', vis.hash === toc[6] && vis.top >= vis.hdr - 2 && vis.top < 400, JSON.stringify(vis));
+      const eq = await mp.evaluate(() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('.eq')].map(e => { const r = e.getBoundingClientRect(); const m = e.querySelector('math'); return { w: Math.round(r.width), right: Math.round(r.right), vw, mh: Math.round(m.getBoundingClientRect().height), scroll: getComputedStyle(e).overflowX }; }); });
+      rec('Part A', 'review: 3 MathML equations render (height > 0), fit the page, scroll horizontally if wider', eq.length === 3 && eq.every(e => e.mh > 10 && e.right <= e.vw && e.scroll === 'auto'), JSON.stringify(eq));
+      await mp.click('.article-nav a.to-short'); await mp.waitForLoadState('load');
+      rec('Part A', 'review: back link to the short article', mp.url().endsWith(PA + 'summary.html'));
+      await mp.goto(BASE + path, { waitUntil: 'load' });
+    }
+    if (k === 'refs') {
+      const ids = await mp.$$eval('.refs li[id]', ls => ls.map(l => l.id));
+      const srcRefs = await (await fetch(BASE + 'source/09-module-03-part-a-references.html?v=' + Date.now())).text();
+      const srcUrls = [...srcRefs.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
+      const hrefs = await mp.$$eval('.refs a[href]', as => as.map(a => a.href));
+      const lost = srcUrls.filter(u => !hrefs.includes(u));
+      rec('Part A', 'refs: 20 entries with anchor ids; every supplied source URL kept', ids.length === 20 && lost.length === 0, ids.length + ' entries · ' + hrefs.length + ' links' + (lost.length ? ' · missing ' + lost.join(' ') : ''));
+      for (const [sel, dest] of [['a.to-short', 'summary.html'], ['a.to-review', 'literature-review.html']]) {
+        await mp.click('.article-nav ' + sel); await mp.waitForLoadState('load');
+        rec('Part A', 'refs: back link → ' + dest, mp.url().endsWith(PA + dest));
+        await mp.goto(BASE + path, { waitUntil: 'load' });
+      }
+      await mp.click('.article-nav a.back'); await mp.waitForLoadState('load'); await mp.waitForTimeout(200);
+      rec('Part A', 'refs: back link returns to the Module 03 landing tab', mp.url().endsWith('index.html#musical-affinity') && await mp.locator('#panel-musical-affinity').isVisible());
+      // external links: 2xx, or a registered DOI whose publisher blocks automated clients
+      const bad = [], blocked = [], limited = [];
+      for (const u of [...new Set(hrefs)].filter(h => /^https?:/.test(h) && !h.startsWith(BASE))) {
+        let st = 'ERR'; try { st = (await fetch(u, { headers: UA, redirect: 'follow' })).status; } catch (e) {}
+        if (st >= 200 && st < 300) continue;
+        const m = u.match(/^https:\/\/doi\.org\/(.+)$/);
+        const reg = m ? await doiRegistered(decodeURIComponent(m[1])) : null;
+        if (reg) blocked.push(u.replace('https://doi.org/', '') + ' ' + st); else if (st === 429) limited.push(u + ' 429'); else bad.push(u + ' ' + st);
+      }
+      rec('Part A', 'refs: every external link resolves (2xx), or is a registered DOI whose publisher blocks automated clients', bad.length === 0, (bad.length ? 'BROKEN: ' + bad.join(' | ') + ' · ' : '') + 'publisher-blocked but DOI registered: ' + (blocked.join(', ') || 'none') + (limited.length ? ' · HTTP 429, not confirmed (see VERIFICATION.md): ' + limited.join(' ') : ''));
+    }
+  }
+  rec('Part A', 'short and comprehensive articles use the same poster src and srcset', posterSrc.short && posterSrc.short === posterSrc.review, posterSrc.short);
+  const pr = await fetch(BASE + 'musical-affinity/assets/module-03-part-a-poster.png');
+  rec('Part A', 'Part A poster PNG served (module-03-part-a-poster.png)', pr.status === 200 && /png/.test(pr.headers.get('content-type') || ''), pr.status + ' ' + pr.headers.get('content-length') + ' bytes');
+  const idx = await (await fetch(BASE + PA + '?v=' + Date.now())).text();
+  rec('Part A', 'Part A index leads with the short article (canonical → summary.html)', /rel="canonical" href="[^"]*summary\.html"/.test(idx) && idx.includes('id="short-article"'));
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const errs = {};
@@ -114,13 +204,30 @@ const AUDIO_HOOK = () => {
       rec('Module 03', 'Part A and Part B cards equally prominent (side by side, same size)', Math.abs(pa.width - pb.width) < 2 && Math.abs(pa.y - pb.y) < 2, Math.round(pa.width) + '×' + Math.round(pa.height) + ' vs ' + Math.round(pb.width) + '×' + Math.round(pb.height));
       const full = await fetch(BASE + 'musical-affinity/assets/module-03-overview.png');
       rec('Module 03', 'full-size poster PNG served', full.status === 200 && /png/.test(full.headers.get('content-type') || ''), full.status + ' ' + full.headers.get('content-type') + ' ' + full.headers.get('content-length') + ' bytes');
-      for (const [label, sel, path, h2] of [['Part A', '#ma-part-a', 'musical-affinity/part-a-literature/', 'Part A — Literature Review'], ['Part B', '#ma-part-b', 'musical-affinity/part-b-experiments/', 'Part B — Laboratory Experiments']]) {
+      rec('Module 03', 'landing cards: Part A marked Published, Part B still Forthcoming', await mp.locator('#ma-part-a .status.published').count() === 1 && await mp.locator('#ma-part-a .status.forthcoming').count() === 0 && await mp.locator('#ma-part-b .status.forthcoming').count() === 1);
+      {
+        const ih = await (await fetch(BASE + 'index.html?v=' + Date.now())).text();
+        const L = ih.split('\n'); const i0 = L.findIndex(l => l.includes('============ MUSICAL AFFINITY ============')), i1 = L.findIndex(l => l.includes('============ THERAPEUTICS ============'));
+        const block = L.slice(i0, i1 + 1).join('\n') + '\n';
+        const restored = block.replace('<span class="status published">Published</span><span class="btn">Open Part A</span>', '<span class="status forthcoming">Deliverables forthcoming</span><span class="btn">Open Part A</span>');
+        const h = require('crypto').createHash('sha256').update(restored).digest('hex');
+        rec('Module 03', 'landing tab unchanged since Phase 1 apart from the Part A status badge (SHA-256 of the panel)', h === '03b7259ebaddd6b771aa07e8cd85a42770d03a49729fd9c83db9f66ea960ea94' && restored !== block, h.slice(0, 16));
+        const png = Buffer.from(await (await fetch(BASE + 'musical-affinity/assets/module-03-overview.png?v=' + Date.now())).arrayBuffer());
+        const ph = require('crypto').createHash('sha256').update(png).digest('hex');
+        rec('Module 03', 'overview poster module-03-overview.png unchanged (SHA-256)', ph === '635ce95bc16501c0756607d4d212444295951332fbc3a54cf2c581700f478e02', ph.slice(0, 16) + ' · ' + png.length + ' bytes');
+      }
+      for (const [label, sel, path, h2] of [['Part A', '#ma-part-a', 'musical-affinity/part-a-literature/', 'Musical Affinity: Literature Review — Short scientific article'], ['Part B', '#ma-part-b', 'musical-affinity/part-b-experiments/', 'Part B — Laboratory Experiments']]) {
         await mp.goto(BASE + '#musical-affinity', { waitUntil: 'load' });
         const [resp2] = await Promise.all([mp.waitForNavigation({ waitUntil: 'load' }), mp.click(sel)]);
         const ok = resp2 && resp2.status() === 200 && mp.url().endsWith(path) && (await mp.locator('main h2').first().innerText()) === h2;
         const fcount = await mp.locator('.deliverables .status.forthcoming').count();
-        const note = await mp.locator('#status-note').innerText();
-        rec('Module 03', label + ' link opens (HTTP ' + (resp2 && resp2.status()) + ') with 4 deliverables marked "Forthcoming — not yet published"', ok && fcount === 4 && /not yet published|No experiments have been published yet|No literature review content/.test(note), mp.url());
+        const pcount = await mp.locator('.deliverables .status.published').count();
+        if (label === 'Part B') {
+          const note = await mp.locator('#status-note').innerText();
+          rec('Module 03', label + ' link opens (HTTP ' + (resp2 && resp2.status()) + ') with 4 deliverables marked "Forthcoming — not yet published"; infrastructure intact', ok && fcount === 4 && /No experiments have been published yet/.test(note) && await mp.locator('#experiment-registry').count() === 1, mp.url());
+        } else {
+          rec('Module 03', label + ' link opens (HTTP ' + (resp2 && resp2.status()) + ') straight into the short article, 4 deliverables marked Published', ok && fcount === 0 && pcount === 4 && await mp.locator('#short-article').count() === 1, mp.url() + ' · published ' + pcount);
+        }
         const tabOn = await mp.locator('.tabs a[aria-current="page"]').innerText();
         rec('Module 03', label + ': top nav present with Musical Affinity active', tabOn === 'Musical Affinity' && await mp.locator('.tabs a').count() === 4);
         await mp.click('.sibling a.back'); await mp.waitForLoadState('load'); await mp.waitForTimeout(200);
@@ -132,7 +239,8 @@ const AUDIO_HOOK = () => {
         for (const href of await mp.$$eval('main a[href], footer a[href]', as => as.map(a => a.href))) { const r3 = await fetch(href.split('#')[0], { headers: { 'user-agent': 'Mozilla/5.0' } }).catch(e => ({ status: 'ERR' })); if (!(r3.status >= 200 && r3.status < 300)) brokenLocal.push(href + ' ' + r3.status); }
         rec('Module 03', label + ': every link on the page resolves (2xx)', brokenLocal.length === 0, brokenLocal.join(' | ') || 'all 2xx');
       }
-      await mp.goto(BASE + 'musical-affinity/part-a-literature/'); await mp.click('.sibling a.next'); await mp.waitForLoadState('load');
+      await partA(mp);
+      await mp.goto(BASE + 'musical-affinity/part-a-literature/'); await mp.click('#pa-deliverables a.next'); await mp.waitForLoadState('load');
       rec('Module 03', 'Part A → Part B sibling link', mp.url().endsWith('musical-affinity/part-b-experiments/'));
       await mp.click('.sibling a.prev'); await mp.waitForLoadState('load');
       rec('Module 03', 'Part B → Part A sibling link', mp.url().endsWith('musical-affinity/part-a-literature/'));
@@ -171,13 +279,18 @@ const AUDIO_HOOK = () => {
       const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (o > 0) over.push(t + ':' + o);
     }
-    for (const f of ['hearing-assessment.html', 'dual-frequency-lab.html', 'musical-affinity/part-a-literature/', 'musical-affinity/part-b-experiments/']) {
+    for (const f of ['hearing-assessment.html', 'dual-frequency-lab.html', 'musical-affinity/part-a-literature/', 'musical-affinity/part-a-literature/summary.html', 'musical-affinity/part-a-literature/literature-review.html', 'musical-affinity/part-a-literature/references.html', 'musical-affinity/part-b-experiments/']) {
       await p.goto(BASE + f, { waitUntil: 'load' }); await p.waitForTimeout(100);
       const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (o > 0) over.push(f + ':' + o);
     }
-    rec('Responsive', name + ': no horizontal overflow (4 tabs + E.01 + E.02 + Module 03 Part A/B)', over.length === 0, over.join(' ') || '0 px');
+    rec('Responsive', name + ': no horizontal overflow (4 tabs + E.01 + E.02 + Module 03 Part A short/comprehensive/references + Part B)', over.length === 0, over.join(' ') || '0 px');
     if (SHOTS) { await p.goto(BASE + '#musical-affinity', { waitUntil: 'load' }); await p.evaluate(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; })); await p.waitForTimeout(1500); await p.screenshot({ path: '/workspace/vsl-musical-affinity-' + name.split(' ')[0] + '.png', fullPage: true }); }
+    if (SHOTS && !name.startsWith('tablet')) {
+      const tag = name.split(' ')[0];
+      for (const [k, f] of [['short', 'summary.html'], ['review', 'literature-review.html'], ['refs', 'references.html']]) { await p.goto(BASE + PA + f, { waitUntil: 'load' }); await p.waitForTimeout(800); await p.screenshot({ path: '/workspace/vsl-part-a-' + k + '-' + tag + '.png', fullPage: true }); }
+      await p.goto(BASE + PA + 'literature-review.html', { waitUntil: 'load' }); await p.locator('.eq').nth(1).scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, -260)); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-part-a-review-equations-' + tag + '.png' });
+    }
     if (SHOTS && name.startsWith('mobile')) { await p.goto(BASE + '#diagnostics', { waitUntil: 'load' }); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-mobile.png' }); }
     if (SHOTS && name.startsWith('desktop')) { await p.goto(BASE + '#diagnostics', { waitUntil: 'load' }); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-desktop.png' }); }
     await p.context().close();
