@@ -10,7 +10,7 @@ An independent, open scientific web laboratory on the relationship between sound
 |---|---|---|
 | Diagnostics | `#diagnostics` | Auditory system, frequency range and aging, hearing preservation, references · **E.01 — Hearing Range Assessment v1.2** |
 | Entrainment | `#entrainment` | Wave mechanics, beating, beat-frequency visualizer, neural oscillations, research findings, references · **E.02 — Acoustic Frequency and Entrainment Laboratory v0.2** (single tone and sweeps, monaural/binaural beats, isochronic pulsed tones) |
-| Musical Affinity | `#musical-affinity` | **Module 03 — Musical Affinity** landing page: overview poster, introduction, research workflow, evidence labels; links to Part A — Literature Review (published: short article, comprehensive article, verified references, Part A poster) and Part B — Laboratory Experiments (deliverables forthcoming) |
+| Musical Affinity | `#musical-affinity` | **Module 03 — Musical Affinity** landing page: overview poster, introduction, research workflow, evidence labels; links to Part A — Literature Review (published: short article, comprehensive article, verified references, Part A poster) and Part B — Experimental Research (published: research overview, EXP-001–004, computational-architecture supplement; EXP-005/006 planned) |
 | Therapeutics | `#therapeutics` | Scope statement — content and experiments forthcoming |
 
 ## Files
@@ -42,15 +42,14 @@ musical-affinity/
 │   ├── VERIFICATION.md           bibliographic verification log and corrections
 │   └── README.md                 files, conventions, rebuild command
 └── part-b-experiments/
-    ├── index.html                Part B — Laboratory Experiments (deliverables forthcoming)
-    ├── README.md                 planned files: summary.html, experiments/<id>/index.html, methods-data.html, part-b-overview.png
-    ├── experiments/README.md     one folder per experiment report (b01-<slug>/)
-    ├── data/README.md            numerical datasets
-    ├── scripts/README.md         analysis scripts
-    └── plots/README.md           comparative plots
+    ├── index.html                Part B — Experimental Research landing (Module 03 overview poster, overview link, Phase I, supplement, Phase II planned)
+    ├── summary.html              research overview (source/10)
+    ├── experiment-001.html … experiment-004.html   Phase I publications (source/11–14)
+    ├── computational-architecture.html             supplementary methodological publication (source/15)
+    └── README.md                 files and sources
 ```
 
-- `scripts/build_musical_affinity.py` generates the Part B page and the redirect; `scripts/build_part_a.py` generates the Part A pages from `source/07–09` (citations linked to the references, equations in MathML, no external renderer).
+- `scripts/build_musical_affinity.py` generates the redirect; `scripts/build_part_b.py` generates the Part B pages from `source/10–15` (publication text and embedded figures verbatim); `scripts/build_part_a.py` generates the Part A pages from `source/07–09` (citations linked to the references, equations in MathML, no external renderer).
 - `source/06-module-03-introduction.html` is the supplied introduction, kept verbatim. Its text appears unchanged in the landing tab.
 - Acoustic analysis for Part B uses the independent [Pocket Sound Lab](https://jalam1001.github.io/pocket-sound-lab/). Its capabilities are not rebuilt here.
 
