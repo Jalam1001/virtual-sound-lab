@@ -108,8 +108,10 @@ async function partA(mp) {
       const srcRefs = await (await fetch(BASE + 'source/09-module-03-part-a-references.html?v=' + Date.now())).text();
       const srcUrls = [...srcRefs.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
       const hrefs = await mp.$$eval('.refs a[href]', as => as.map(a => a.href));
-      const lost = srcUrls.filter(u => !hrefs.includes(u));
-      rec('Part A', 'refs: 20 entries with anchor ids; every supplied source URL kept', ids.length === 20 && lost.length === 0, ids.length + ' entries · ' + hrefs.length + ' links' + (lost.length ? ' · missing ' + lost.join(' ') : ''));
+      const REPLACED = { 'https://citeseerx.ist.psu.edu/document?doi=8c0448d143220171802b58bfcbc2eafd59249734&repid=rep1&type=pdf': 'https://epe.lac-bac.gc.ca/100/201/300/literary_research-ef/no41-42/articles/article11.html?nodisclaimer=1' }; // dead link replaced 2026-12-27, see VERIFICATION.md
+      const lost = srcUrls.filter(u => !hrefs.includes(REPLACED[u] || u));
+      rec('Part A', 'refs: dead CiteSeerX link for Taleb 2004 replaced by the journal article URL', !hrefs.some(h => h.includes('citeseerx')) && hrefs.includes(REPLACED[Object.keys(REPLACED)[0]]));
+      rec('Part A', 'refs: 20 entries with anchor ids; every supplied source URL kept (or replaced, as documented)', ids.length === 20 && lost.length === 0, ids.length + ' entries · ' + hrefs.length + ' links' + (lost.length ? ' · missing ' + lost.join(' ') : ''));
       for (const [sel, dest] of [['a.to-short', 'summary.html'], ['a.to-review', 'literature-review.html']]) {
         await mp.click('.article-nav ' + sel); await mp.waitForLoadState('load');
         rec('Part A', 'refs: back link → ' + dest, mp.url().endsWith(PA + dest));
