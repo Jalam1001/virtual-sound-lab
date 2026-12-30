@@ -19,8 +19,9 @@ R = pathlib.Path(__file__).resolve().parent.parent
 SRC = R / 'source' / 'e04-structure'
 DST = R / 'therapeutics'
 PUBLISHED = {'01-science-of-sound-and-healing': R / 'source' / 'e04-01'}
-# E04.02, E04.03 and E04.04 are stored only once, in place; the build never rewrites it (tests check recorded SHA-256 values).
-IN_PLACE = {'02-music-as-medicine', '03-frequency-and-vibrational-therapeutics', '04-human-voice'}
+# E04.02–E04.07 are stored only once, in place; the build never rewrites them (tests check recorded SHA-256 values).
+IN_PLACE = {'02-music-as-medicine', '03-frequency-and-vibrational-therapeutics', '04-human-voice',
+            '05-sound-sleep-and-restoration', '06-traditional-and-cross-cultural-sound-healing', '07-personalized-sound-therapeutics'}
 
 NAV_CSS = ('<style>.e04-labnav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 14px;font-size:.86rem}'
            '.e04-labnav a{color:var(--accent);display:inline-flex;align-items:center;min-height:44px}'
@@ -70,6 +71,24 @@ s = once(s, old03, old03.replace('— planned', '— available').replace('>Plann
 old04 = 'href="sections/04-human-voice/index.html" aria-label="The Human Voice as a Therapeutic Instrument — planned"><span class="num">04</span><div><h3>The Human Voice as a Therapeutic Instrument</h3><p>Humming · singing · chanting · breath</p><span class="state">Planned</span>'
 s = (DST / 'index.html').read_text(encoding='utf-8')
 s = once(s, old04, old04.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 04 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# E04.05 published: section 05 status Planned -> Available (only this card)
+old05 = '<a class="node" href="sections/05-sound-sleep-and-restoration/index.html" aria-label="Sound, Sleep and Restoration — planned"><span class="num">05</span><div><h3>Sound, Sleep and Restoration</h3><p>Relaxation · sleep architecture · acoustic environment</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old05, old05.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 05 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# E04.06 published: section 06 status Planned -> Available (only this card)
+old06 = '<a class="node" href="sections/06-traditional-and-cross-cultural-sound-healing/index.html" aria-label="Traditional and Cross-Cultural Sound Healing — planned"><span class="num">06</span><div><h3>Traditional and Cross-Cultural Sound Healing</h3><p>Raga · Sufi · Armenian · Indigenous traditions</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old06, old06.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 06 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# E04.07 published: section 07 status Planned -> Available (only this card)
+old07 = '<a class="node" href="sections/07-personalized-sound-therapeutics/index.html" aria-label="Personalized Sound Therapeutics — planned"><span class="num">07</span><div><h3>Personalized Sound Therapeutics</h3><p>Musical affinity · response · exposure · assessment</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old07, old07.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 07 status')
 (DST / 'index.html').write_text(s, encoding='utf-8')
 
 # sections
