@@ -1,6 +1,6 @@
 # Virtual Sound Laboratory
 
-**Live:** https://jalam1001.github.io/virtual-sound-lab/ · **Release:** v0.1.0
+**Live:** https://jalam1001.github.io/virtual-sound-lab/ · **Release:** v1.0.0 · [Release notes](CHANGELOG.md)
 
 An independent, open scientific web laboratory on the relationship between sound, human physiology, health and vitality. Static HTML, CSS, JavaScript and the Web Audio API — no backend, login, analytics, cookies, registration or stored personal data. Works in current Android, tablet and desktop browsers.
 

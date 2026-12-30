@@ -315,7 +315,7 @@ async function partA(mp) {
   rec('Main', 'Diagnostics: auditory pathway SVG present', await page.locator('#panel-diagnostics svg[aria-label^="Auditory pathway"]').count() === 1);
   rec('Main', 'Entrainment: E.02 launch link near top', await page.locator('#panel-entrainment .launch a[href="dual-frequency-lab.html"]').count() === 1);
   const forth = await page.locator('#panel-therapeutics .forthcoming').count();
-  rec('Main', 'Therapeutics tab: E04 structure published (badge "Structure published", no Forthcoming badge)', forth === 0 && await page.locator('#panel-therapeutics .status.published').count() === 1);
+  rec('Main', 'Therapeutics tab: E04 published (badge "Published", no Forthcoming badge)', forth === 0 && (await page.locator('#panel-therapeutics .status.published').textContent()).trim() === 'Published' && await page.locator('#panel-therapeutics .status.published').count() === 1);
   rec('Main', 'Musical Affinity no longer a "Forthcoming" placeholder', await page.locator('#panel-musical-affinity span.forthcoming:not(.status)').count() === 0);
 
   // ---------- Module 03 — Musical Affinity ----------
@@ -387,7 +387,7 @@ async function partA(mp) {
   const noScholar = await page.evaluate(() => [...document.querySelectorAll('a')].every(a => !/scholar\.google|pubmed\.ncbi\.nlm\.nih\.gov\/\?term/.test(a.href)));
   rec('Main', 'no search-discovery links (Scholar / PubMed ?term=)', noScholar);
   const foot = await page.locator('footer.foot').innerText();
-  rec('Main', 'footer: related links + version', /Virtual Light Panel/.test(foot) && /Human Vitality/.test(foot) && /Bio/.test(foot) && /GitHub/.test(foot) && /Virtual Sound Laboratory · v0\.1\.0/.test(foot), foot.replace(/\s+/g, ' '));
+  rec('Main', 'footer: related links + version', /Virtual Light Panel/.test(foot) && /Human Vitality/.test(foot) && /Bio/.test(foot) && /GitHub/.test(foot) && /Virtual Sound Laboratory · v1\.0\.0/.test(foot), foot.replace(/\s+/g, ' '));
 
   // visualizer
   await page.goto(BASE + '#entrainment'); await page.waitForTimeout(100);
@@ -811,12 +811,13 @@ async function partA(mp) {
       for (const [a, b] of pairs) {
         let src = strip(fs.readFileSync(path.join(srcDir, a), 'utf8'));
         if (a === 'index.html') src = src.replace('Science of Sound and Healing — planned', 'Science of Sound and Healing — available').replace('autonomic regulation Planned', 'autonomic regulation Available').replace('Music as Medicine — planned', 'Music as Medicine — available').replace('mental health · rehabilitation Planned', 'mental health · rehabilitation Available').replace('Frequency and Vibrational Therapeutics — planned', 'Frequency and Vibrational Therapeutics — available').replace('cymatics · vibration Planned', 'cymatics · vibration Available').replace('The Human Voice as a Therapeutic Instrument — planned', 'The Human Voice as a Therapeutic Instrument — available').replace('chanting · breath Planned', 'chanting · breath Available').replace('Sound, Sleep and Restoration — planned', 'Sound, Sleep and Restoration — available').replace('acoustic environment Planned', 'acoustic environment Available').replace('Traditional and Cross-Cultural Sound Healing — planned', 'Traditional and Cross-Cultural Sound Healing — available').replace('Indigenous traditions Planned', 'Indigenous traditions Available').replace('Personalized Sound Therapeutics — planned', 'Personalized Sound Therapeutics — available').replace('exposure · assessment Planned', 'exposure · assessment Available');
+        if (a === 'E04-auditory-therapeutics-research.html') src = src.replace('Research-to-design mapping only; implementation deliberately deferred until the evidence base is approved.', 'Research-to-design mapping; related interactive models and observation tools are published in E04 sections 01–07.');
         if (a === 'sections/01-science-of-sound-and-healing/index.html') src = strip(fs.readFileSync(path.join(REPO, 'source', 'e04-01', 'index.html'), 'utf8'));
         if (a === 'sections/02-music-as-medicine/index.html' || a === 'sections/03-frequency-and-vibrational-therapeutics/index.html' || a === 'sections/04-human-voice/index.html' || a === 'sections/05-sound-sleep-and-restoration/index.html' || a === 'sections/06-traditional-and-cross-cultural-sound-healing/index.html' || a === 'sections/07-personalized-sound-therapeutics/index.html') continue; // E04.02 checked by recorded SHA-256 below
         let dep = strip((await get(b)).text).replace('← E04 — Auditory Therapeutics Virtual Sound Laboratory · Therapeutics ', '').replace('← Virtual Sound Laboratory', 'Virtual Sound Laboratory').replace(' Virtual Sound Laboratory · Therapeutics', '');
         if (src !== dep) diffs.push(a);
       }
-      rec('E04', 'supplied text unchanged: entrance (apart from sections 01–07 status → Available), database, and sections 02–07 checked by recorded SHA-256 below;, and section 01 = supplied E04.01 page', diffs.length === 0, diffs.join(', ') || 'all 9 pages identical');
+      rec('E04', 'supplied text unchanged: entrance (apart from sections 01–07 status → Available), database (apart from the release wording change), and sections 02–07 checked by recorded SHA-256 below; and section 01 = supplied E04.01 page', diffs.length === 0, diffs.join(', ') || 'all 9 pages identical');
       const dbSrc = fs.readFileSync(path.join(srcDir, 'E04-auditory-therapeutics-research.html'), 'utf8');
       const dbDep = (await get(DB)).text;
       const links = h => [...h.matchAll(/href="(https?:[^"]+)"/g)].map(m => m[1]).join('\n');

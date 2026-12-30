@@ -110,6 +110,8 @@ bar = ('<style>.e04-return{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:
        '<nav class="e04-return" aria-label="E04 navigation"><a href="index.html">← E04 — Auditory Therapeutics</a>'
        '<a href="../index.html#therapeutics">Virtual Sound Laboratory · Therapeutics</a></nav>')
 s = once(s, '<body>', '<body>' + bar, 'database')
+# release finalization: outdated 'implementation deferred' statement replaced (records unchanged)
+s = once(s, 'Research-to-design mapping only; implementation deliberately deferred until the evidence base is approved.', 'Research-to-design mapping; related interactive models and observation tools are published in E04 sections 01–07.', 'database deferred statement')
 (DST / 'E04-auditory-therapeutics-research.html').write_text(s, encoding='utf-8')
 
 shutil.copyfile(SRC / 'README.md', DST / 'STRUCTURE-README.md')

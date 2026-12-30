@@ -21,7 +21,7 @@ def page(title, desc, crumb, body, root='../../'):
       <span class="logo" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 14h3l2-7 3 14 3-18 3 20 3-14 2 5h5" fill="none" stroke="#5eead4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
       <div>
         <h1><a class="home" href="{root}index.html">Virtual Sound Laboratory</a></h1>
-        <p class="sub">Sound, human physiology, health and vitality · v0.1.0</p>
+        <p class="sub">Sound, human physiology, health and vitality · v1.0.0</p>
       </div>
     </div>
     <nav class="tabs" aria-label="Research modules">{tabs}</nav>
@@ -39,7 +39,7 @@ def page(title, desc, crumb, body, root='../../'):
       <a href="https://github.com/Jalam1001/virtual-sound-lab">GitHub repository</a>
     </nav>
     <p>Research and education instrument, not a medical device. No diagnostic or therapeutic claims. No accounts, analytics, cookies or stored personal data.</p>
-    <p class="ver">Virtual Sound Laboratory · v0.1.0</p>
+    <p class="ver">Virtual Sound Laboratory · v1.0.0</p>
   </footer>
 </body>
 </html>
