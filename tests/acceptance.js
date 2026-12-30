@@ -315,7 +315,7 @@ async function partA(mp) {
   rec('Main', 'Diagnostics: auditory pathway SVG present', await page.locator('#panel-diagnostics svg[aria-label^="Auditory pathway"]').count() === 1);
   rec('Main', 'Entrainment: E.02 launch link near top', await page.locator('#panel-entrainment .launch a[href="dual-frequency-lab.html"]').count() === 1);
   const forth = await page.locator('#panel-therapeutics .forthcoming').count();
-  rec('Main', 'Therapeutics still marked Forthcoming', forth === 1);
+  rec('Main', 'Therapeutics tab: E04 structure published (badge "Structure published", no Forthcoming badge)', forth === 0 && await page.locator('#panel-therapeutics .status.published').count() === 1);
   rec('Main', 'Musical Affinity no longer a "Forthcoming" placeholder', await page.locator('#panel-musical-affinity span.forthcoming:not(.status)').count() === 0);
 
   // ---------- Module 03 — Musical Affinity ----------
@@ -767,6 +767,104 @@ async function partA(mp) {
     const di = await dp.evaluate(() => [...document.querySelectorAll('img')].filter(i => /diabetes-prevalence/.test(i.src)).map(i => i.src.split('/').pop() + ':' + i.naturalWidth));
     rec('HVH', 'Diabetes Across the World article still live with charts', dr.status() === 200 && di.length >= 2 && di.every(x => !/:0$/.test(x)), dr.status() + ' ' + di.join(', '));
     await dp.context().close();
+  }
+
+  // ---------- E04 — Auditory Therapeutics (structure) ----------
+  {
+    const fs = require('fs'), path = require('path'), crypto = require('crypto');
+    const REPO = [path.resolve(__dirname, '..'), '/workspace/virtual-sound-lab'].find(d => fs.existsSync(path.join(d, 'source', 'e04-structure'))) || path.resolve(__dirname, '..');
+    const E4 = 'therapeutics/';
+    const SECTIONS = [
+      ['01-science-of-sound-and-healing', '01', 'Science of Sound and Healing'],
+      ['02-music-as-medicine', '02', 'Music as Medicine'],
+      ['03-frequency-and-vibrational-therapeutics', '03', 'Frequency and Vibrational Therapeutics'],
+      ['04-human-voice', '04', 'The Human Voice as a Therapeutic Instrument'],
+      ['05-sound-sleep-and-restoration', '05', 'Sound, Sleep and Restoration'],
+      ['06-traditional-and-cross-cultural-sound-healing', '06', 'Traditional and Cross-Cultural Sound Healing'],
+      ['07-personalized-sound-therapeutics', '07', 'Personalized Sound Therapeutics'],
+    ];
+    const DB = E4 + 'E04-auditory-therapeutics-research.html';
+    const strip = h => h.replace(/<style>[\s\S]*?<\/style>/g, ' ').replace(/<script>[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    const get = async u => { const r = await fetch(BASE + u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now()); return { status: r.status, text: r.ok ? await r.text() : '' }; };
+    // tab -> E04
+    const tp = await newPage({ width: 390, height: 844 }, 'e04');
+    await tp.goto(BASE + '#therapeutics', { waitUntil: 'load' });
+    const launch = tp.locator('#panel-therapeutics #e04-launch a[href="therapeutics/"]');
+    rec('E04', 'Therapeutics tab links to the E04 entrance (therapeutics/)', await launch.count() === 1 && await launch.isVisible());
+    if (await launch.count()) { await launch.click(); await tp.waitForLoadState('load'); }
+    rec('E04', 'clicking the tab link opens the E04 entrance', /\/therapeutics\/$/.test(new URL(tp.url()).pathname) && (await tp.title()).includes('Auditory Therapeutics'), tp.url());
+    await tp.context().close();
+    const ent = await get(E4);
+    rec('E04', 'entrance HTTP 200', ent.status === 200, ent.status);
+    const hrefs = [...ent.text.matchAll(/class="node" href="([^"]+)"/g)].map(m => m[1]);
+    rec('E04', 'entrance lists the seven sections in order 01–07 with the supplied paths', hrefs.join('|') === SECTIONS.map(s => 'sections/' + s[0] + '/index.html').join('|'), hrefs.join(', '));
+    const titles = [...ent.text.matchAll(/<a class="node"[\s\S]*?<span class="num">(\d\d)<\/span>[\s\S]*?<h3>([^<]+)<\/h3>/g)].map(m => m[1] + ' ' + m[2]);
+    rec('E04', 'seven section numbers and titles preserved', titles.join('|') === SECTIONS.map(s => s[1] + ' ' + s[2]).join('|'), titles.join(' | '));
+    rec('E04', 'entrance links the shared research database', ent.text.includes('href="E04-auditory-therapeutics-research.html"'));
+    const ip = ent.text.indexOf('id="e04-poster"'), ig = ent.text.indexOf('class="grid"');
+    rec('E04', 'poster is at the top of the entrance, above the seven section links', ip > 0 && ig > ip && ip < ent.text.indexOf('<header'), 'poster@' + ip + ' grid@' + ig);
+    // supplied content unchanged (text compared with source/e04-structure)
+    const srcDir = path.join(REPO, 'source', 'e04-structure');
+    if (fs.existsSync(srcDir)) {
+      const pairs = [['index.html', E4 + 'index.html'], ['E04-auditory-therapeutics-research.html', DB], ...SECTIONS.map(s => ['sections/' + s[0] + '/index.html', E4 + 'sections/' + s[0] + '/index.html'])];
+      const diffs = [];
+      for (const [a, b] of pairs) {
+        const src = strip(fs.readFileSync(path.join(srcDir, a), 'utf8'));
+        let dep = strip((await get(b)).text).replace('← E04 — Auditory Therapeutics Virtual Sound Laboratory · Therapeutics ', '').replace('← Virtual Sound Laboratory', 'Virtual Sound Laboratory').replace(' Virtual Sound Laboratory · Therapeutics', '');
+        if (src !== dep) diffs.push(a);
+      }
+      rec('E04', 'supplied text of the entrance, seven placeholders and database unchanged (apart from added return links)', diffs.length === 0, diffs.join(', ') || 'all 9 pages identical');
+      const dbSrc = fs.readFileSync(path.join(srcDir, 'E04-auditory-therapeutics-research.html'), 'utf8');
+      const dbDep = (await get(DB)).text;
+      const links = h => [...h.matchAll(/href="(https?:[^"]+)"/g)].map(m => m[1]).join('\n');
+      rec('E04', 'database external links identical to the supplied file', links(dbSrc) === links(dbDep));
+    }
+    const db = await get(DB);
+    const nrec = (db.text.match(/class="record"/g) || []).length;
+    rec('E04', 'research database HTTP 200 with 81 records', db.status === 200 && nrec === 81, db.status + ' · ' + nrec + ' records');
+    for (const [slug, num, title] of SECTIONS) {
+      const u = E4 + 'sections/' + slug + '/';
+      const r = await get(u);
+      const h1 = (r.text.match(/<h1>([^<]+)<\/h1>/) || [])[1];
+      rec('E04', 'section ' + num + ' ' + title + ': HTTP 200, title, back link, database link', r.status === 200 && h1 === title && r.text.includes('href="../../index.html"') && r.text.includes('href="../../E04-auditory-therapeutics-research.html"'), r.status + ' · ' + h1);
+    }
+    const png = Buffer.from(await (await fetch(BASE + E4 + 'assets/e04-auditory-therapeutics-poster.png?v=' + Date.now())).arrayBuffer());
+    const ph = crypto.createHash('sha256').update(png).digest('hex');
+    rec('E04', 'original poster PNG served unchanged (SHA-256)', ph === '70fd2bff483b2a3145d1d3f28a50f884ec30881d0bf9dcb548ce4efe13b6c1dd', ph.slice(0, 16) + ' · ' + png.length + ' bytes');
+    for (const [vpName, vp] of [['mobile 390', { width: 390, height: 844 }], ['tablet 768', { width: 768, height: 1024 }], ['desktop 1280', { width: 1280, height: 800 }]]) {
+      const pp = await newPage(vp, 'e04');
+      const pages = [[E4, 'entrance'], ...SECTIONS.map(s => [E4 + 'sections/' + s[0] + '/', 'section ' + s[1]]), [DB, 'database'], ['index.html#therapeutics', 'Therapeutics tab']];
+      const ov = [], bad = [];
+      for (const [u, label] of pages) {
+        const r = await pp.goto(BASE + u, { waitUntil: 'load' });
+        await pp.evaluate(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }));
+        await pp.waitForTimeout(250);
+        const o = await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        ov.push(label + ':' + o);
+        if (r.status() !== 200 || o > 0) bad.push(label + ' ' + r.status() + ' overflow ' + o);
+        if (label === 'entrance') {
+          const pi = await pp.evaluate(() => { const i = document.getElementById('e04-poster'); const b = i.getBoundingClientRect(); const m = i.closest('main').getBoundingClientRect(); const cs = getComputedStyle(i.closest('main')); const inner = m.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const first = document.querySelector('.grid').getBoundingClientRect().top; return { nw: i.naturalWidth, nh: i.naturalHeight, w: b.width, h: b.height, inner, above: b.bottom <= first, src: i.currentSrc.split('/').pop() }; });
+          const ratio = pi.w / pi.h;
+          rec('E04', vpName + ': poster renders, full width of the content area, aspect ratio 3:2 preserved, above the section links', pi.nw > 0 && Math.abs(ratio - 1.5) < 0.01 && Math.abs(pi.w - pi.inner) < 1.5 && pi.above, JSON.stringify({ ...pi, ratio: ratio.toFixed(4), w: Math.round(pi.w), h: Math.round(pi.h) }));
+          if (vp.width === 390 && process.env.SHOTS === '1') await pp.screenshot({ path: '/workspace/vsl-e04-mobile.png', fullPage: true });
+        }
+      }
+      rec('E04', vpName + ': entrance, 7 sections, database and Therapeutics tab return 200 with no horizontal overflow', bad.length === 0, ov.join(' '));
+      await pp.context().close();
+    }
+    // navigation by clicking
+    const np = await newPage({ width: 390, height: 844 }, 'e04');
+    await np.goto(BASE + E4, { waitUntil: 'load' });
+    await np.click('a.node[href="sections/04-human-voice/index.html"]'); await np.waitForLoadState('load');
+    const s4 = np.url();
+    await np.click('a.ref[href="../../E04-auditory-therapeutics-research.html"]'); await np.waitForLoadState('load');
+    const dbU = np.url();
+    await np.click('.e04-return a[href="index.html"]'); await np.waitForLoadState('load');
+    const backE = np.url();
+    await np.click('.top a[href="../index.html#therapeutics"]'); await np.waitForLoadState('load');
+    const backT = np.url();
+    rec('E04', 'click navigation: entrance → section 04 → database → entrance → Therapeutics tab', /sections\/04-human-voice\//.test(s4) && dbU.endsWith('E04-auditory-therapeutics-research.html') && /\/therapeutics\/(index\.html)?$/.test(backE) && backT.endsWith('#therapeutics'), [s4, dbU, backE, backT].map(u => u.replace(BASE, '')).join(' → '));
+    await np.context().close();
   }
 
   for (const [k, v] of Object.entries(errs)) rec('Errors', k + ': zero console errors / page errors', v.length === 0, v.join(' | ') || 'none');

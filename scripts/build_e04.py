@@ -1,0 +1,63 @@
+"""Build the E04 — Auditory Therapeutics structure from the supplied files in source/e04-structure/.
+
+Integration only. The supplied entrance page, seven section placeholders and the shared research
+database are copied with their content unchanged. The only additions are:
+  * entrance: a link from "Virtual Sound Laboratory" back to the Therapeutics tab, and the supplied
+    poster placed at the top of <main>, above the header and the seven section links;
+  * section placeholders: a "Laboratory" link back to the Therapeutics tab in the top return line;
+  * research database: a small return bar (E04 entrance, Therapeutics tab) inserted after <body>.
+Rerunning this script reproduces the same output. It does not touch index.html or any other module.
+"""
+import pathlib, shutil
+
+R = pathlib.Path(__file__).resolve().parent.parent
+SRC = R / 'source' / 'e04-structure'
+DST = R / 'therapeutics'
+
+NAV_CSS = ('<style>.e04-labnav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 14px;font-size:.86rem}'
+           '.e04-labnav a{color:var(--accent);display:inline-flex;align-items:center;min-height:44px}'
+           '.e04-poster{margin:0 0 18px}.e04-poster a{display:block}'
+           '.e04-poster img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:18px}'
+           '.top .e04-links{display:flex;flex-wrap:wrap;gap:4px 16px}.top .e04-links a{display:inline-flex;align-items:center;min-height:44px}'
+           '</style>')
+
+POSTER = ('<figure class="e04-poster"><a href="assets/e04-auditory-therapeutics-poster.png" title="Open the full-size poster (PNG, 1536 × 1024)">'
+          '<picture><source type="image/webp" srcset="assets/e04-auditory-therapeutics-poster-768.webp 768w, assets/e04-auditory-therapeutics-poster-1536.webp 1536w" '
+          'sizes="(min-width: 1032px) 968px, calc(100vw - 26px)">'
+          '<img id="e04-poster" src="assets/e04-auditory-therapeutics-poster.png" width="1536" height="1024" decoding="async" '
+          'alt="Auditory Therapeutics poster: “Virtual Sound Laboratory · E04 — Auditory Therapeutics. Sound · Music · Vibration · Human Response”, showing a woman in headphones with her eyes closed, a glowing neural network and brain above her, flowing sound waves and a cymatic pattern.">'
+          '</picture></a></figure>')
+
+def once(s, old, new, where):
+    assert s.count(old) == 1, (where, old, s.count(old))
+    return s.replace(old, new, 1)
+
+# entrance
+s = (SRC / 'index.html').read_text(encoding='utf-8')
+s = once(s, '</style></head>', NAV_CSS + '</style></head>', 'entrance css')
+s = once(s, '<div class="top"><span>Virtual Sound Laboratory</span><a href="#references">Research database</a></div>',
+         '<div class="top"><span><a href="../index.html#therapeutics">← Virtual Sound Laboratory</a></span>'
+         '<span class="e04-links"><a href="#references">Research database</a></span></div>' + POSTER, 'entrance top')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# sections
+for d in sorted((SRC / 'sections').iterdir()):
+    s = (d / 'index.html').read_text(encoding='utf-8')
+    s = once(s, '</style></head>', NAV_CSS + '</style></head>', d.name)
+    s = once(s, '<a class="back" href="../../index.html">← Auditory Therapeutics</a>',
+             '<div class="e04-labnav"><a class="back" style="margin-bottom:0" href="../../index.html">← Auditory Therapeutics</a>'
+             '<a href="../../../index.html#therapeutics">Virtual Sound Laboratory · Therapeutics</a></div>', d.name)
+    (DST / 'sections' / d.name).mkdir(parents=True, exist_ok=True)
+    (DST / 'sections' / d.name / 'index.html').write_text(s, encoding='utf-8')
+
+# research database
+s = (SRC / 'E04-auditory-therapeutics-research.html').read_text(encoding='utf-8')
+bar = ('<style>.e04-return{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;max-width:900px;margin:auto;padding:6px 18px;font:15px/1.4 system-ui,sans-serif}'
+       '.e04-return a{display:inline-flex;align-items:center;min-height:44px}</style>'
+       '<nav class="e04-return" aria-label="E04 navigation"><a href="index.html">← E04 — Auditory Therapeutics</a>'
+       '<a href="../index.html#therapeutics">Virtual Sound Laboratory · Therapeutics</a></nav>')
+s = once(s, '<body>', '<body>' + bar, 'database')
+(DST / 'E04-auditory-therapeutics-research.html').write_text(s, encoding='utf-8')
+
+shutil.copyfile(SRC / 'README.md', DST / 'STRUCTURE-README.md')
+print('E04 built')
