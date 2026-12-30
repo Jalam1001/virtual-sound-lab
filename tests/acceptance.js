@@ -62,7 +62,7 @@ const PB_PAGES = [
   ['experiment-003.html', '13-module-03-part-b-experiment-003.html', 'EXP-003'],
   ['experiment-004.html', '14-module-03-part-b-experiment-004.html', 'EXP-004'],
   ['computational-architecture.html', '15-module-03-part-b-computational-architecture.html', 'Architecture supplement']];
-const PA_SHA = { 'index.html': 'c30766731d8898b3d09a4a6615e8a39d021758acce84023892e5b96aa242c496', 'summary.html': 'c30766731d8898b3d09a4a6615e8a39d021758acce84023892e5b96aa242c496', 'literature-review.html': 'c1e4e073752b9b0c892d65002522b9d5d85a8b79503e7cd93ae346d0fa526f17', 'references.html': '3d5561b5f101cea1df7845d30e64200cb789f07d094495f335d97f0b9ebccd5f' };
+const PA_SHA = { 'index.html': '8ae1d9721f4aa37d540ccf2cf6c235252db188277c2c5e446a348a6682e9d135', 'summary.html': '8ae1d9721f4aa37d540ccf2cf6c235252db188277c2c5e446a348a6682e9d135', 'literature-review.html': '3f3afd2cb2c78c8c081323fe3c054571a55031852585a04bc32bb648c59dc13a', 'references.html': '266be5624adf69fbd3e47970079eb4530d38a5e154ea8a5cecd86fd1adcb4db4' };
 const linkCache = {};
 async function linkStatus(href) {
   const u = href.split('#')[0];
@@ -180,7 +180,7 @@ async function partB(mp) {
   // Part A unchanged
   const paBad = [];
   for (const [f, h] of Object.entries(PA_SHA)) { const b = Buffer.from(await (await fetch(BASE + PA + f + '?v=' + Date.now())).arrayBuffer()); const d = crypto.createHash('sha256').update(b).digest('hex'); if (d !== h) paBad.push(f + ':' + d.slice(0, 12)); }
-  rec('Part B', 'Part A pages unchanged (SHA-256 of all four HTML files)', paBad.length === 0, paBad.join(' ') || 'identical');
+  rec('Part B', 'Part A pages unchanged apart from the v1.0.0 version label (SHA-256 of all four HTML files)', paBad.length === 0, paBad.join(' ') || 'identical');
 }
 
 async function partA(mp) {
