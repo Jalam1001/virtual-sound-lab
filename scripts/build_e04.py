@@ -19,8 +19,8 @@ R = pathlib.Path(__file__).resolve().parent.parent
 SRC = R / 'source' / 'e04-structure'
 DST = R / 'therapeutics'
 PUBLISHED = {'01-science-of-sound-and-healing': R / 'source' / 'e04-01'}
-# E04.02 is stored only once, in place; the build never rewrites it (tests check recorded SHA-256 values).
-IN_PLACE = {'02-music-as-medicine'}
+# E04.02, E04.03 and E04.04 are stored only once, in place; the build never rewrites it (tests check recorded SHA-256 values).
+IN_PLACE = {'02-music-as-medicine', '03-frequency-and-vibrational-therapeutics', '04-human-voice'}
 
 NAV_CSS = ('<style>.e04-labnav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 14px;font-size:.86rem}'
            '.e04-labnav a{color:var(--accent);display:inline-flex;align-items:center;min-height:44px}'
@@ -58,6 +58,18 @@ s = once(s, old01, old01.replace('— planned', '— available').replace('>Plann
 old02 = 'href="sections/02-music-as-medicine/index.html" aria-label="Music as Medicine — planned"><span class="num">02</span><div><h3>Music as Medicine</h3><p>Clinical evidence · pain · mental health · rehabilitation</p><span class="state">Planned</span>'
 s = (DST / 'index.html').read_text(encoding='utf-8')
 s = once(s, old02, old02.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 02 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# E04.03 published: section 03 status Planned -> Available (only this card)
+old03 = 'href="sections/03-frequency-and-vibrational-therapeutics/index.html" aria-label="Frequency and Vibrational Therapeutics — planned"><span class="num">03</span><div><h3>Frequency and Vibrational Therapeutics</h3><p>Entrainment · resonance · cymatics · vibration</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old03, old03.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 03 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
+# E04.04 published: section 04 status Planned -> Available (only this card)
+old04 = 'href="sections/04-human-voice/index.html" aria-label="The Human Voice as a Therapeutic Instrument — planned"><span class="num">04</span><div><h3>The Human Voice as a Therapeutic Instrument</h3><p>Humming · singing · chanting · breath</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old04, old04.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 04 status')
 (DST / 'index.html').write_text(s, encoding='utf-8')
 
 # sections

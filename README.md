@@ -11,7 +11,7 @@ An independent, open scientific web laboratory on the relationship between sound
 | Diagnostics | `#diagnostics` | Auditory system, frequency range and aging, hearing preservation, references · **E.01 — Hearing Range Assessment v1.2** |
 | Entrainment | `#entrainment` | Wave mechanics, beating, beat-frequency visualizer, neural oscillations, research findings, references · **E.02 — Acoustic Frequency and Entrainment Laboratory v0.2** (single tone and sweeps, monaural/binaural beats, isochronic pulsed tones) |
 | Musical Affinity | `#musical-affinity` | **Module 03 — Musical Affinity** landing page: overview poster, introduction, research workflow, evidence labels; links to Part A — Literature Review (published: short article, comprehensive article, verified references, Part A poster) and Part B — Experimental Research (published: research overview, EXP-001–004, computational-architecture supplement; EXP-005/006 planned) |
-| Therapeutics | `#therapeutics` | Module 04 scope statement; links to **E04 — Auditory Therapeutics** (`therapeutics/`): structure published — entrance with poster, seven section placeholders (01–07) and the shared research database (81 records) |
+| Therapeutics | `#therapeutics` | Module 04 scope statement; links to **E04 — Auditory Therapeutics** (`therapeutics/`): structure published — entrance with poster, sections 01–04 published, sections 05–07 placeholders and the shared research database (81 records) |
 
 ## Files
 
