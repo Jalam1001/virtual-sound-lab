@@ -7,7 +7,7 @@ Reached from the Therapeutics tab (index.html#therapeutics) through the "Open E0
 | Page | Path |
 |---|---|
 | Entrance (supplied poster at the top) | index.html |
-| 01 — Science of Sound and Healing | sections/01-science-of-sound-and-healing/ |
+| 01 — Science of Sound and Healing | sections/01-science-of-sound-and-healing/ — published (E04.01, with assets/poster.png) |
 | 02 — Music as Medicine | sections/02-music-as-medicine/ |
 | 03 — Frequency and Vibrational Therapeutics | sections/03-frequency-and-vibrational-therapeutics/ |
 | 04 — The Human Voice as a Therapeutic Instrument | sections/04-human-voice/ |
@@ -16,10 +16,12 @@ Reached from the Therapeutics tab (index.html#therapeutics) through the "Open E0
 | 07 — Personalized Sound Therapeutics | sections/07-personalized-sound-therapeutics/ |
 | Shared research database (81 records: 37 archive entries + 44 evidence records) | E04-auditory-therapeutics-research.html |
 
-The seven sections are placeholders ("Planned") to be replaced one at a time; keep each folder name so its URL stays stable.
+Section 01 is published; sections 02–07 are placeholders ("Planned") to be replaced one at a time; keep each folder name so its URL stays stable.
 
 ## Sources and rebuild
 
 - source/e04-structure/ and source/e04-structure.zip — the supplied structure, verbatim. STRUCTURE-README.md is its README.
 - assets/e04-auditory-therapeutics-poster.png — the supplied poster (1536 × 1024), unchanged; -768.webp and -1536.webp are responsive copies with the same 3:2 aspect ratio.
 - python3 scripts/build_e04.py regenerates the pages. Supplied content is unchanged; the script only adds the poster to the entrance and return links to the Therapeutics tab (and, on the database, back to the E04 entrance).
+
+- source/e04-01/ and source/e04-01.zip — the supplied E04.01 files (PRD.md, index.html, poster.png), verbatim. build_e04.py copies them into sections/01-science-of-sound-and-healing/ unchanged.

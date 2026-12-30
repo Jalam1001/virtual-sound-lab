@@ -809,11 +809,13 @@ async function partA(mp) {
       const pairs = [['index.html', E4 + 'index.html'], ['E04-auditory-therapeutics-research.html', DB], ...SECTIONS.map(s => ['sections/' + s[0] + '/index.html', E4 + 'sections/' + s[0] + '/index.html'])];
       const diffs = [];
       for (const [a, b] of pairs) {
-        const src = strip(fs.readFileSync(path.join(srcDir, a), 'utf8'));
+        let src = strip(fs.readFileSync(path.join(srcDir, a), 'utf8'));
+        if (a === 'index.html') src = src.replace('Science of Sound and Healing — planned', 'Science of Sound and Healing — available').replace('autonomic regulation Planned', 'autonomic regulation Available');
+        if (a === 'sections/01-science-of-sound-and-healing/index.html') src = strip(fs.readFileSync(path.join(REPO, 'source', 'e04-01', 'index.html'), 'utf8'));
         let dep = strip((await get(b)).text).replace('← E04 — Auditory Therapeutics Virtual Sound Laboratory · Therapeutics ', '').replace('← Virtual Sound Laboratory', 'Virtual Sound Laboratory').replace(' Virtual Sound Laboratory · Therapeutics', '');
         if (src !== dep) diffs.push(a);
       }
-      rec('E04', 'supplied text of the entrance, seven placeholders and database unchanged (apart from added return links)', diffs.length === 0, diffs.join(', ') || 'all 9 pages identical');
+      rec('E04', 'supplied text unchanged: entrance (apart from section 01 status → Available), sections 02–07 placeholders, database, and section 01 = supplied E04.01 page', diffs.length === 0, diffs.join(', ') || 'all 9 pages identical');
       const dbSrc = fs.readFileSync(path.join(srcDir, 'E04-auditory-therapeutics-research.html'), 'utf8');
       const dbDep = (await get(DB)).text;
       const links = h => [...h.matchAll(/href="(https?:[^"]+)"/g)].map(m => m[1]).join('\n');
@@ -825,7 +827,7 @@ async function partA(mp) {
     for (const [slug, num, title] of SECTIONS) {
       const u = E4 + 'sections/' + slug + '/';
       const r = await get(u);
-      const h1 = (r.text.match(/<h1>([^<]+)<\/h1>/) || [])[1];
+      const h1 = (r.text.match(/<h1(?:\s[^>]*)?>([^<]+)<\/h1>/) || [])[1];
       rec('E04', 'section ' + num + ' ' + title + ': HTTP 200, title, back link, database link', r.status === 200 && h1 === title && r.text.includes('href="../../index.html"') && r.text.includes('href="../../E04-auditory-therapeutics-research.html"'), r.status + ' · ' + h1);
     }
     const png = Buffer.from(await (await fetch(BASE + E4 + 'assets/e04-auditory-therapeutics-poster.png?v=' + Date.now())).arrayBuffer());
@@ -865,6 +867,159 @@ async function partA(mp) {
     const backT = np.url();
     rec('E04', 'click navigation: entrance → section 04 → database → entrance → Therapeutics tab', /sections\/04-human-voice\//.test(s4) && dbU.endsWith('E04-auditory-therapeutics-research.html') && /\/therapeutics\/(index\.html)?$/.test(backE) && backT.endsWith('#therapeutics'), [s4, dbU, backE, backT].map(u => u.replace(BASE, '')).join(' → '));
     await np.context().close();
+  }
+
+
+  // ---------- E04.01 — Science of Sound and Healing (published section) ----------
+  {
+    const fs = require('fs'), path = require('path'), crypto = require('crypto');
+    const REPO = [path.resolve(__dirname, '..'), '/workspace/virtual-sound-lab'].find(d => fs.existsSync(path.join(d, 'source', 'e04-01'))) || path.resolve(__dirname, '..');
+    const S1 = 'therapeutics/sections/01-science-of-sound-and-healing/';
+    const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+    const html = Buffer.from(await (await fetch(BASE + S1 + '?v=' + Date.now())).arrayBuffer());
+    const png = Buffer.from(await (await fetch(BASE + S1 + 'assets/poster.png?v=' + Date.now())).arrayBuffer());
+    const srcHtml = fs.readFileSync(path.join(REPO, 'source', 'e04-01', 'index.html'));
+    const srcPng = fs.readFileSync(path.join(REPO, 'source', 'e04-01', 'poster.png'));
+    rec('E04.01', 'deployed index.html byte-identical to supplied file', sha(html) === sha(srcHtml), sha(html).slice(0, 16));
+    rec('E04.01', 'deployed assets/poster.png byte-identical to supplied poster', sha(png) === sha(srcPng), sha(png).slice(0, 16) + ' · ' + png.length + ' bytes');
+    const hs = html.toString('utf8');
+    rec('E04.01', 'poster is the supplied <img class="poster" src="assets/poster.png"> (one image, not embedded)', (hs.match(/<img\b/g) || []).length === 1 && hs.includes('<img class="poster" src="assets/poster.png"') && !hs.includes('data:image'));
+    const ent = await (await fetch(BASE + 'therapeutics/?v=' + Date.now())).text();
+    const states = [...ent.matchAll(/<span class="num">(\d\d)<\/span>[\s\S]*?<span class="state">([^<]+)<\/span>/g)].map(m => m[1] + ':' + m[2]);
+    rec('E04.01', 'entrance: section 01 Available, sections 02–07 still Planned', states.join(' ') === '01:Available 02:Planned 03:Planned 04:Planned 05:Planned 06:Planned 07:Planned', states.join(' '));
+    for (const [slug] of [['02-music-as-medicine'], ['03-frequency-and-vibrational-therapeutics'], ['04-human-voice'], ['05-sound-sleep-and-restoration'], ['06-traditional-and-cross-cultural-sound-healing'], ['07-personalized-sound-therapeutics']]) {
+      const t = await (await fetch(BASE + 'therapeutics/sections/' + slug + '/?v=' + Date.now())).text();
+      if (!t.includes('Section under development')) rec('E04.01', 'placeholder ' + slug + ' unchanged', false, 'placeholder text missing');
+    }
+    rec('E04.01', 'sections 02–07 remain placeholders', ['02-music-as-medicine', '03-frequency-and-vibrational-therapeutics', '04-human-voice', '05-sound-sleep-and-restoration', '06-traditional-and-cross-cultural-sound-healing', '07-personalized-sound-therapeutics'].length === 6 && (await Promise.all(['02-music-as-medicine', '03-frequency-and-vibrational-therapeutics', '04-human-voice', '05-sound-sleep-and-restoration', '06-traditional-and-cross-cultural-sound-healing', '07-personalized-sound-therapeutics'].map(async s => (await (await fetch(BASE + 'therapeutics/sections/' + s + '/?v=' + Date.now())).text()).includes('Section under development')))).every(Boolean));
+
+    for (const [vpName, vp, mob] of [['mobile 360', { width: 360, height: 780 }, true], ['mobile 390', { width: 390, height: 844 }, true], ['desktop 1280', { width: 1280, height: 800 }, false]]) {
+      const ctx = await browser.newContext(mob ? { viewport: vp, hasTouch: true, isMobile: true } : { viewport: vp });
+      const p = await ctx.newPage();
+      const perrs = [];
+      p.on('pageerror', e => perrs.push(e.message));
+      p.on('console', m => { if (m.type() === 'error') perrs.push(m.text()); });
+      const r = await p.goto(BASE + S1, { waitUntil: 'load' });
+      const info = await p.evaluate(() => { const i = document.querySelector('img.poster'); const b = i.getBoundingClientRect(); const prev = i.previousElementSibling; return { n: document.querySelectorAll('img').length, nw: i.naturalWidth, nh: i.naturalHeight, w: b.width, h: b.height, top: b.top, prev: prev && prev.className, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, mainW: document.querySelector('main').clientWidth }; });
+      rec('E04.01', vpName + ': page opens, poster visible at top (right after breadcrumb and hidden h1), loaded', r.status() === 200 && info.n === 1 && info.nw === 1536 && info.w > 0 && info.top < 120 && info.prev === 'visually-hidden', JSON.stringify({ ...info, w: Math.round(info.w), h: Math.round(info.h), top: Math.round(info.top) }));
+      rec('E04.01', vpName + ': poster aspect ratio 3:2 preserved, no horizontal overflow', Math.abs(info.w / info.h - 1.5) < 0.01 && info.over <= 0, (info.w / info.h).toFixed(4) + ' · overflow ' + info.over);
+      const anchors = [];
+      let badA = 0;
+      for (const a of ['pathway', 'brain', 'reward', 'autonomic', 'endocrine', 'evidence']) {
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await p.click('.nav a[href="#' + a + '"]');
+        await p.waitForTimeout(1000);
+        const st = await p.evaluate(id => { const s = document.getElementById(id).getBoundingClientRect(); const n = document.querySelector('.nav').getBoundingClientRect(); return { hash: location.hash, top: Math.round(s.top), bottom: Math.round(s.bottom), navBottom: Math.round(n.bottom), vh: innerHeight }; }, a);
+        anchors.push(a + st.hash + '@' + st.top);
+        if (!(st.hash === '#' + a && st.bottom > st.navBottom && st.top < st.vh && st.top >= st.navBottom - 1)) badA++;
+      }
+      rec('E04.01', vpName + ': all six topic anchors work', badA === 0, anchors.join(' '));
+      if (vp.width === 390 && process.env.SHOTS === '1') { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: '/workspace/vsl-e04-01-mobile.png', fullPage: true }); }
+      const stages = [];
+      for (let i = 0; i < 5; i++) { await p.click('[data-stage="' + i + '"]'); stages.push(await p.evaluate(i => document.getElementById('stageTitle').textContent + '/' + document.querySelector('[data-stage="' + i + '"]').getAttribute('aria-pressed'), i)); }
+      rec('E04.01', vpName + ': five stage controls change diagram text', new Set(stages).size === 5 && stages.every(s => s.endsWith('/true')), stages.join(' | '));
+      await p.click('#playPath');
+      const a0 = await p.evaluate(() => document.getElementById('stageTitle').textContent + '/' + document.getElementById('playPath').textContent);
+      await p.waitForTimeout(1500);
+      const a1 = await p.evaluate(() => document.getElementById('stageTitle').textContent);
+      await p.click('#playPath');
+      const a2 = await p.evaluate(() => document.getElementById('stageTitle').textContent);
+      await p.waitForTimeout(1700);
+      const a3 = await p.evaluate(() => document.getElementById('stageTitle').textContent + '/' + document.getElementById('playPath').textContent);
+      const b0 = a3.split('/')[0];
+      await p.click('#nextStage');
+      const b1 = await p.evaluate(() => document.getElementById('stageTitle').textContent);
+      rec('E04.01', vpName + ': trace journey, pause, next stage', a0 === 'Air-pressure wave/Pause' && a1 !== 'Air-pressure wave' && a2 === a3.split('/')[0] && a3.endsWith('/Trace journey') && b1 !== b0, [a0, a1, a3, b0 + '->' + b1].join(' ; '));
+      const nets = [];
+      for (const n of ['auditory', 'motor', 'reward', 'memory', 'attention', 'plasticity']) { await p.click('[data-net="' + n + '"]'); nets.push(await p.evaluate(() => document.getElementById('netTitle').textContent + '|' + document.getElementById('netText').textContent)); }
+      rec('E04.01', vpName + ': six brain-network nodes show matching text', new Set(nets).size === 6, nets.map(x => x.split('|')[0]).join(' | '));
+      const emo = [];
+      for (const e of ['new', 'memory', 'context']) { await p.click('[data-emotion="' + e + '"]'); emo.push(await p.evaluate(() => document.getElementById('emotionTitle').textContent + '|' + document.getElementById('emotionText').textContent)); }
+      rec('E04.01', vpName + ': three emotion choices change explanatory text', new Set(emo).size === 3, emo.map(x => x.split('|')[0]).join(' | '));
+      const snap = () => p.evaluate(() => { const c = document.getElementById('respCanvas'); return { img: c.toDataURL(), ro: document.getElementById('respOut').textContent, co: document.getElementById('coupling').value, sum: document.getElementById('respSummary').textContent, rv: document.getElementById('respRate').value }; });
+      const d0 = await snap();
+      await p.locator('#respRate').fill('18'); await p.locator('#respRate').dispatchEvent('input');
+      const d1 = await snap();
+      await p.locator('#coupling').fill('0'); await p.locator('#coupling').dispatchEvent('input');
+      const d2 = await snap();
+      const flat = await p.evaluate(() => { const c = document.getElementById('respCanvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const rows = new Set(); for (let i = 0; i < d.length; i += 4) { if (d[i] > 230 && d[i + 1] > 180 && d[i + 1] < 225 && d[i + 2] > 100 && d[i + 2] < 150) rows.add(Math.floor(i / 4 / c.width)); } const rr = [...rows]; return rr.length ? Math.max(...rr) - Math.min(...rr) : -1; });
+      await p.click('#resetResp');
+      const d3 = await snap();
+      rec('E04.01', vpName + ': respiratory model sliders redraw; amplitude 0 gives flat heart-rate curve; Reset restores', d1.img !== d0.img && d1.ro === '18 breaths/min' && d2.img !== d1.img && /from 70 to 70 bpm/.test(d2.sum) && flat >= 0 && flat <= 4 && d3.rv === '12' && d3.img === d0.img, JSON.stringify({ r: d1.ro, flatSpanPx: flat, reset: d3.rv }));
+      const qs = p.locator('.question');
+      const nq = await qs.count();
+      let fbOk = nq > 0;
+      for (let i = 0; i < nq; i++) {
+        const ans = await qs.nth(i).getAttribute('data-answer');
+        await qs.nth(i).locator('button[data-choice="' + ans + '"]').click();
+        if (!(await qs.nth(i).locator('.feedback').textContent()).startsWith('Yes.')) fbOk = false;
+        const wrong = ['mechanism', 'clinical', 'unsupported'].find(c => c !== ans);
+        await qs.nth(i).locator('button[data-choice="' + wrong + '"]').click();
+        if (!(await qs.nth(i).locator('.feedback').textContent()).startsWith('Not quite.')) fbOk = false;
+      }
+      await p.click('#resetEvidence');
+      const cleared = await p.evaluate(() => [...document.querySelectorAll('.question .feedback')].every(f => f.textContent === '') && !document.querySelector('.question button.selected'));
+      rec('E04.01', vpName + ': evidence challenge feedback and reset', fbOk && cleared, nq + ' questions');
+      const rel = await p.evaluate(() => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => !h.startsWith('#') && !/^https?:/.test(h)))]);
+      const codes = [];
+      for (const h of rel) codes.push(h + '=' + (await p.request.get(new URL(h, BASE + S1).href)).status());
+      rec('E04.01', vpName + ': shared research, back and E04.02 links resolve', rel.includes('../../index.html') && rel.includes('../../E04-auditory-therapeutics-research.html') && rel.includes('../02-music-as-medicine/index.html') && codes.every(c => c.endsWith('=200')), codes.join(' '));
+      rec('E04.01', vpName + ': no JavaScript runtime errors', perrs.length === 0, perrs.join(' | ') || 'none');
+      await ctx.close();
+    }
+
+    // beat task
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const p = await ctx.newPage();
+      await p.addInitScript(() => { window.__aud = { created: 0, starts: 0 }; const OA = window.AudioContext; if (OA) { window.AudioContext = function (...a) { window.__aud.created++; return new OA(...a); }; window.AudioContext.prototype = OA.prototype; } const oo = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.__aud.starts++; return oo.apply(this, arguments); }; });
+      await p.goto(BASE + S1, { waitUntil: 'load' });
+      const st = () => p.evaluate(() => ({ status: document.getElementById('beatStatus').textContent, last: document.getElementById('lastBeat').textContent, rm: document.getElementById('regularMean').textContent, rc: document.getElementById('regularCount').textContent, vm: document.getElementById('variableMean').textContent, vc: document.getElementById('variableCount').textContent, tapDis: document.getElementById('tapBeat').disabled, sound: document.getElementById('soundCue').checked, aud: window.__aud }));
+      const s0 = await st();
+      rec('E04.01', 'beat: default silent, no audio created on load', !s0.sound && s0.aud.created === 0 && s0.aud.starts === 0, JSON.stringify(s0.aud));
+      async function trial(mode) {
+        await p.selectOption('#beatMode', mode);
+        await p.locator('#startBeat').tap();
+        const seen = new Set();
+        const t0 = Date.now();
+        while (Date.now() - t0 < 9000) {
+          const v = await p.evaluate(() => document.getElementById('pulse').textContent);
+          if (/^[1-4]$/.test(v)) seen.add(v);
+          if (seen.size === 4 && await p.evaluate(() => !document.getElementById('tapBeat').disabled)) break;
+          await p.waitForTimeout(15);
+        }
+        await p.locator('#tapBeat').tap();
+        return [...seen].sort().join('');
+      }
+      const c1 = await trial('regular'); const s1 = await st();
+      const c2 = await trial('regular'); const s2 = await st();
+      const c3 = await trial('variable'); const s3 = await st();
+      const signed = s => /Last trial: \d+ ms (early|late|off)\. \(Signed error [+-]?\d+ ms\.\)/.test(s.last);
+      rec('E04.01', 'beat: regular and variable trials show four cues, record tap, show signed last-trial error and mode-specific stats', c1 === '1234' && c2 === '1234' && c3 === '1234' && signed(s1) && signed(s3) && /Regular · 2 trials/.test(s2.rc) && /Variable · 1 trial/.test(s3.vc) && /Regular · 2 trials/.test(s3.rc) && /^\d+ ms$/.test(s3.rm) && /^\d+ ms$/.test(s3.vm), JSON.stringify({ c1, c2, c3, last: s3.last, rm: s3.rm, rc: s3.rc, vm: s3.vm, vc: s3.vc }));
+      await p.selectOption('#beatMode', 'regular');
+      await p.locator('#startBeat').tap(); await p.waitForTimeout(500); await p.locator('#cancelBeat').tap();
+      const s4 = await st();
+      rec('E04.01', 'beat: cancel ends trial without recording', s4.status === 'Trial cancelled.' && /Regular · 2 trials/.test(s4.rc) && s4.tapDis, s4.status + ' · ' + s4.rc);
+      await p.locator('#startBeat').tap();
+      await p.waitForFunction(() => /No tap recorded/.test(document.getElementById('beatStatus').textContent), null, { timeout: 10000 }).catch(() => {});
+      const s5 = await st();
+      rec('E04.01', 'beat: missed trial not counted', /No tap recorded/.test(s5.status) && /Regular · 2 trials/.test(s5.rc), s5.status + ' · ' + s5.rc);
+      await p.locator('#startBeat').tap(); await p.waitForTimeout(400);
+      await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+      const s6 = await st();
+      await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
+      rec('E04.01', 'beat: hidden tab cancels running trial', /hidden/.test(s6.status) && s6.tapDis, s6.status);
+      await p.locator('#resetBeat').tap();
+      const s7 = await st();
+      rec('E04.01', 'beat: clear results', s7.rm === '—' && s7.vm === '—' && /0 trials/.test(s7.rc) && /0 trials/.test(s7.vc) && s7.last === 'No completed trial.', JSON.stringify({ rm: s7.rm, vm: s7.vm }));
+      await p.locator('#soundCue').tap(); await p.waitForTimeout(300);
+      const s8 = await st();
+      rec('E04.01', 'beat: enabling click option alone plays nothing', s8.aud.starts === 0, JSON.stringify(s8.aud));
+      await p.locator('#startBeat').tap(); await p.waitForTimeout(3300);
+      const s9 = await st();
+      rec('E04.01', 'beat: click cues play only after interaction, on the cues (≤4)', s9.aud.created === 1 && s9.aud.starts >= 1 && s9.aud.starts <= 4, JSON.stringify(s9.aud));
+      await ctx.close();
+    }
   }
 
   for (const [k, v] of Object.entries(errs)) rec('Errors', k + ': zero console errors / page errors', v.length === 0, v.join(' | ') || 'none');
