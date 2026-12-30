@@ -7,7 +7,8 @@ database are copied with their content unchanged. The only additions are:
   * section placeholders: a "Laboratory" link back to the Therapeutics tab in the top return line;
   * research database: a small return bar (E04 entrance, Therapeutics tab) inserted after <body>.
 Published sections (E04.01) are copied verbatim from source/e04-01/ and the entrance card for
-section 01 is set to Available, so rerunning this script does not restore the placeholder.
+sections 01 and 02 are set to Available; E04.02 lives only in
+therapeutics/sections/02-music-as-medicine/ and is left untouched, so rerunning this script does not restore the placeholder.
 Rerunning this script reproduces the same output. It does not touch index.html or any other module.
 """
 import pathlib, shutil
@@ -18,6 +19,8 @@ R = pathlib.Path(__file__).resolve().parent.parent
 SRC = R / 'source' / 'e04-structure'
 DST = R / 'therapeutics'
 PUBLISHED = {'01-science-of-sound-and-healing': R / 'source' / 'e04-01'}
+# E04.02 is stored only once, in place; the build never rewrites it (tests check recorded SHA-256 values).
+IN_PLACE = {'02-music-as-medicine'}
 
 NAV_CSS = ('<style>.e04-labnav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 14px;font-size:.86rem}'
            '.e04-labnav a{color:var(--accent);display:inline-flex;align-items:center;min-height:44px}'
@@ -51,9 +54,15 @@ s = (DST / 'index.html').read_text(encoding='utf-8')
 s = once(s, old01, old01.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 01 status')
 (DST / 'index.html').write_text(s, encoding='utf-8')
 
+# E04.02 published: section 02 status Planned -> Available (only this card)
+old02 = 'href="sections/02-music-as-medicine/index.html" aria-label="Music as Medicine — planned"><span class="num">02</span><div><h3>Music as Medicine</h3><p>Clinical evidence · pain · mental health · rehabilitation</p><span class="state">Planned</span>'
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, old02, old02.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 02 status')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
 # sections
 for d in sorted((SRC / 'sections').iterdir()):
-    if d.name in PUBLISHED:
+    if d.name in PUBLISHED or d.name in IN_PLACE:
         continue  # completed section: installed from its own source folder below
     s = (d / 'index.html').read_text(encoding='utf-8')
     s = once(s, '</style></head>', NAV_CSS + '</style></head>', d.name)

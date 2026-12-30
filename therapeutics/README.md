@@ -8,7 +8,7 @@ Reached from the Therapeutics tab (index.html#therapeutics) through the "Open E0
 |---|---|
 | Entrance (supplied poster at the top) | index.html |
 | 01 — Science of Sound and Healing | sections/01-science-of-sound-and-healing/ — published (E04.01, with assets/poster.png) |
-| 02 — Music as Medicine | sections/02-music-as-medicine/ |
+| 02 — Music as Medicine | sections/02-music-as-medicine/ — published (E04.02, with assets/poster.png, stored once) |
 | 03 — Frequency and Vibrational Therapeutics | sections/03-frequency-and-vibrational-therapeutics/ |
 | 04 — The Human Voice as a Therapeutic Instrument | sections/04-human-voice/ |
 | 05 — Sound, Sleep and Restoration | sections/05-sound-sleep-and-restoration/ |
@@ -16,7 +16,7 @@ Reached from the Therapeutics tab (index.html#therapeutics) through the "Open E0
 | 07 — Personalized Sound Therapeutics | sections/07-personalized-sound-therapeutics/ |
 | Shared research database (81 records: 37 archive entries + 44 evidence records) | E04-auditory-therapeutics-research.html |
 
-Section 01 is published; sections 02–07 are placeholders ("Planned") to be replaced one at a time; keep each folder name so its URL stays stable.
+Sections 01 and 02 are published; sections 03–07 are placeholders ("Planned") to be replaced one at a time; keep each folder name so its URL stays stable.
 
 ## Sources and rebuild
 
@@ -25,3 +25,5 @@ Section 01 is published; sections 02–07 are placeholders ("Planned") to be rep
 - python3 scripts/build_e04.py regenerates the pages. Supplied content is unchanged; the script only adds the poster to the entrance and return links to the Therapeutics tab (and, on the database, back to the E04 entrance).
 
 - source/e04-01/ and source/e04-01.zip — the supplied E04.01 files (PRD.md, index.html, poster.png), verbatim. build_e04.py copies them into sections/01-science-of-sound-and-healing/ unchanged.
+
+- E04.02 (sections/02-music-as-medicine/) is the supplied page and poster, verbatim, stored only there (no copy under source/). build_e04.py leaves it untouched and sets the section 02 entrance card to Available. Its SHA-256 values are recorded in tests/acceptance.js.
