@@ -117,12 +117,17 @@ bar = ('<style>.e04-return{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:
 s = once(s, '<body>', '<body>' + bar, 'database')
 # release finalization: outdated 'implementation deferred' statement replaced (records unchanged)
 s = once(s, 'Research-to-design mapping only; implementation deliberately deferred until the evidence base is approved.', 'Research-to-design mapping; related interactive models and observation tools are published in E04 sections 01–07.', 'database deferred statement')
-# approved change: entry 2.2 private Cymatics Tone Lab link replaced by an open link to E04.01 (original URL count 42 -> 41)
-s = once(s, '<h3>2.2 Cymatics Tone Lab &amp; Accompanying Video</h3><small>2026-11-12</small> <span class="tag">Unresolved</span><p>Neither custom site nor accompanying video could be retrieved through web access. Retain as a possible existing visualization; validate the actual simulation before reuse.</p>',
-         '<h3>2.2 Cymatics Tone Lab &amp; Accompanying Video</h3><small>2026-11-12</small> <span class="tag">Related source recovered</span><p>The original private site was replaced by an open, modified version in E04.01. Retain as a possible existing visualization; validate the actual simulation before reuse.</p>', 'database 2.2 note')
-s = once(s, '<a href="https://cymatics-' + 'tone-lab-2684.jalam1001.chatgpt.site" target="_blank" rel="noopener noreferrer">https://cymatics-' + 'tone-lab-2684.jalam1001.chatgpt.site</a>',
-         '<a href="sections/01-science-of-sound-and-healing/index.html">Open version: E04.01 — Science of Sound and Healing</a>', 'database 2.2 link')
-s = once(s, '<strong>42</strong><small>original links</small>', '<strong>41</strong><small>original links</small>', 'database original links count')
+# approved change: entry 2.2 in source/ now already carries the open E04.01 link and the 41 count;
+# verify that (by recorded SHA-256 of the removed private address, which is not stored here) and change nothing.
+import hashlib as _hashlib
+_PRIVATE_HOST_SHA256 = '0143f852fc9ef59c4144a9d06f880f0b164e72d77831639fa68f22083b1b4324'
+def _has_private_address(text):
+    b = text.lower().encode('utf-8')
+    n = 45
+    return any(_hashlib.sha256(b[i:i + n]).hexdigest() == _PRIVATE_HOST_SHA256 for i in range(len(b) - n + 1))
+assert not _has_private_address(s), 'database 2.2: private address still present in source'
+assert s.count('<a href="sections/01-science-of-sound-and-healing/index.html">Open version: E04.01 — Science of Sound and Healing</a>') == 1, 'database 2.2 open link'
+assert '<strong>41</strong><small>original links</small>' in s, 'database original links count'
 (DST / 'E04-auditory-therapeutics-research.html').write_text(s, encoding='utf-8')
 
 shutil.copyfile(SRC / 'README.md', DST / 'STRUCTURE-README.md')

@@ -813,7 +813,7 @@ async function partA(mp) {
         if (a === 'index.html') src = src.replace('42 original URLs', '41 original URLs');
         if (a === 'index.html') src = src.replace('Science of Sound and Healing — planned', 'Science of Sound and Healing — available').replace('autonomic regulation Planned', 'autonomic regulation Available').replace('Music as Medicine — planned', 'Music as Medicine — available').replace('mental health · rehabilitation Planned', 'mental health · rehabilitation Available').replace('Frequency and Vibrational Therapeutics — planned', 'Frequency and Vibrational Therapeutics — available').replace('cymatics · vibration Planned', 'cymatics · vibration Available').replace('The Human Voice as a Therapeutic Instrument — planned', 'The Human Voice as a Therapeutic Instrument — available').replace('chanting · breath Planned', 'chanting · breath Available').replace('Sound, Sleep and Restoration — planned', 'Sound, Sleep and Restoration — available').replace('acoustic environment Planned', 'acoustic environment Available').replace('Traditional and Cross-Cultural Sound Healing — planned', 'Traditional and Cross-Cultural Sound Healing — available').replace('Indigenous traditions Planned', 'Indigenous traditions Available').replace('Personalized Sound Therapeutics — planned', 'Personalized Sound Therapeutics — available').replace('exposure · assessment Planned', 'exposure · assessment Available');
         if (a === 'E04-auditory-therapeutics-research.html') src = src.replace('Research-to-design mapping only; implementation deliberately deferred until the evidence base is approved.', 'Research-to-design mapping; related interactive models and observation tools are published in E04 sections 01–07.');
-        if (a === 'E04-auditory-therapeutics-research.html') src = src.replace('Unresolved Neither custom site nor accompanying video could be retrieved through web access.', 'Related source recovered The original private site was replaced by an open, modified version in E04.01.').replace('Original archive https://cymatics-' + 'tone-lab-2684.jalam1001.chatgpt.site', 'Original archive Open version: E04.01 — Science of Sound and Healing').replace('42 original links', '41 original links');
+        // entry 2.2 in source/ now already carries the open E04.01 link and the 41 count (approved change); compared as is
         if (a === 'sections/01-science-of-sound-and-healing/index.html') src = strip(fs.readFileSync(path.join(REPO, 'source', 'e04-01', 'index.html'), 'utf8'));
         if (a === 'sections/02-music-as-medicine/index.html' || a === 'sections/03-frequency-and-vibrational-therapeutics/index.html' || a === 'sections/04-human-voice/index.html' || a === 'sections/05-sound-sleep-and-restoration/index.html' || a === 'sections/06-traditional-and-cross-cultural-sound-healing/index.html' || a === 'sections/07-personalized-sound-therapeutics/index.html') continue; // E04.02 checked by recorded SHA-256 below
         let dep = strip((await get(b)).text).replace('← E04 — Auditory Therapeutics Virtual Sound Laboratory · Therapeutics ', '').replace('← Virtual Sound Laboratory', 'Virtual Sound Laboratory').replace(' Virtual Sound Laboratory · Therapeutics', '');
@@ -823,7 +823,7 @@ async function partA(mp) {
       const dbSrc = fs.readFileSync(path.join(srcDir, 'E04-auditory-therapeutics-research.html'), 'utf8');
       const dbDep = (await get(DB)).text;
       const links = h => [...h.matchAll(/href="(https?:[^"]+)"/g)].map(m => m[1]).join('\n');
-      rec('E04', 'database external links identical to the supplied file, apart from the approved removal of the private Cymatics Tone Lab link', links(dbSrc.replace('<a href="https://cymatics-' + 'tone-lab-2684.jalam1001.chatgpt.site"', '<a href=""')) === links(dbDep) && !dbDep.includes('cymatics-' + 'tone-lab'));
+      rec('E04', 'database external links identical to the supplied file (entry 2.2 change is in source/ too)', links(dbSrc) === links(dbDep));
     }
     const db = await get(DB);
     const nrec = (db.text.match(/class="record"/g) || []).length;
@@ -1515,6 +1515,49 @@ async function partA(mp) {
 
   for (const [k, v] of Object.entries(errs)) rec('Errors', k + ': zero console errors / page errors', v.length === 0, v.join(' | ') || 'none');
   await browser.close();
+  // ---------- Private address removed everywhere (checked by recorded SHA-256 values; the address itself is not stored in this test) ----------
+  {
+    const crypto = require('crypto'), fs = require('fs'), path = require('path'), cp = require('child_process');
+    const repoRoot = ['/workspace/virtual-sound-lab', path.resolve(__dirname, '..')].find(d => fs.existsSync(path.join(d, 'therapeutics')));
+    const NEEDLES = [['full private address', 45, '0143f852fc9ef59c4144a9d06f880f0b164e72d77831639fa68f22083b1b4324'], ['private host label', 22, '51154b7e7f1687ca90fc892891981d46cf7079781e8265695438a0681cb6ab9b'], ['private site domain', 12, 'fc28c9825821431850e1d17d5fe734da25f56e264c9f111c15092df42e1bda58']];
+    const hits = (buf) => {
+      const b = Buffer.from(buf.toString('latin1').toLowerCase(), 'latin1');
+      const found = [];
+      for (const [name, n, h] of NEEDLES) for (let k = 0; k + n <= b.length; k++) if (crypto.createHash('sha256').update(b.subarray(k, k + n)).digest('hex') === h) { found.push(name); break; }
+      return found;
+    };
+    const zipEntries = (buf) => { // minimal ZIP reader (stored + deflate)
+      const out = []; let eocd = buf.length - 22;
+      while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
+      if (eocd < 0) return out;
+      const count = buf.readUInt16LE(eocd + 10); let off = buf.readUInt32LE(eocd + 16);
+      for (let i = 0; i < count; i++) {
+        const method = buf.readUInt16LE(off + 10), csize = buf.readUInt32LE(off + 20), nlen = buf.readUInt16LE(off + 28), xlen = buf.readUInt16LE(off + 30), clen = buf.readUInt16LE(off + 32);
+        const name = buf.subarray(off + 46, off + 46 + nlen).toString('utf8');
+        if (off + 46 + nlen + xlen > buf.length) break;
+        const lh = buf.readUInt32LE(off + 42); if (lh + 30 > buf.length || buf.readUInt32LE(lh) !== 0x04034b50) throw new Error("zip local header " + name); const start = lh + 30 + buf.readUInt16LE(lh + 26) + buf.readUInt16LE(lh + 28); const raw = buf.subarray(start, start + csize);
+        let data = raw; try { data = method === 8 ? require('zlib').inflateRawSync(raw) : raw; } catch (e) { data = raw; }
+        out.push([name, data]);
+        off += 46 + nlen + xlen + clen;
+      }
+      return out;
+    };
+    const scanBuf = (label, buf, depth = 0) => {
+      const res = hits(buf).map(h => label + ' (' + h + ')');
+      if (depth < 2 && buf.length > 22 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) for (const [n, d] of zipEntries(buf)) res.push(...scanBuf(label + '!' + n, d, depth + 1));
+      return res;
+    };
+    // live site: every deployed file reachable from the repo listing, including source/ and zips
+    const files = repoRoot ? cp.execSync('git -C ' + repoRoot + ' ls-files --cached --others --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean) : [];
+    const liveHits = [], repoHits = [];
+    for (const f of files) {
+      try { const r = await fetch(BASE + f.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now()); if (r.ok) liveHits.push(...scanBuf(f, Buffer.from(await r.arrayBuffer()))); } catch (e) { liveHits.push(f + ' fetch error'); }
+      try { repoHits.push(...scanBuf(f, fs.readFileSync(path.join(repoRoot, f)))); } catch (e) { repoHits.push(f + " scan error: " + e.message); }
+    }
+    rec('Privacy', 'live site (all ' + files.length + ' deployed files, including source/ and zip archives): removed private address and its parts absent', files.length > 0 && liveHits.length === 0, liveHits.join(', ') || 'absent');
+    if (repoRoot) rec('Privacy', 'repository working tree (all tracked files, including source/ and zip archives): removed private address and its parts absent', repoHits.length === 0, repoHits.join(', ') || 'absent');
+  }
+
   const fails = results.filter(r => !r.pass);
   for (const r of results) console.log((r.pass ? 'PASS' : 'FAIL') + ' [' + r.group + '] ' + r.name + (r.detail ? ' — ' + r.detail : ''));
   console.log('TOTAL ' + results.length + ' · PASS ' + (results.length - fails.length) + ' · FAIL ' + fails.length);
