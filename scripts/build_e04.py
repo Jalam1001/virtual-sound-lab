@@ -91,6 +91,11 @@ s = (DST / 'index.html').read_text(encoding='utf-8')
 s = once(s, old07, old07.replace('— planned', '— available').replace('>Planned<', '>Available<'), 'entrance 07 status')
 (DST / 'index.html').write_text(s, encoding='utf-8')
 
+# approved change: entry 2.2 private link removed from the database, so the entrance count of original URLs is 42 -> 41
+s = (DST / 'index.html').read_text(encoding='utf-8')
+s = once(s, '37 original archive entries · 42 original URLs · 44 supplementary evidence records', '37 original archive entries · 41 original URLs · 44 supplementary evidence records', 'entrance original URL count')
+(DST / 'index.html').write_text(s, encoding='utf-8')
+
 # sections
 for d in sorted((SRC / 'sections').iterdir()):
     if d.name in PUBLISHED or d.name in IN_PLACE:
@@ -112,6 +117,12 @@ bar = ('<style>.e04-return{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:
 s = once(s, '<body>', '<body>' + bar, 'database')
 # release finalization: outdated 'implementation deferred' statement replaced (records unchanged)
 s = once(s, 'Research-to-design mapping only; implementation deliberately deferred until the evidence base is approved.', 'Research-to-design mapping; related interactive models and observation tools are published in E04 sections 01–07.', 'database deferred statement')
+# approved change: entry 2.2 private Cymatics Tone Lab link replaced by an open link to E04.01 (original URL count 42 -> 41)
+s = once(s, '<h3>2.2 Cymatics Tone Lab &amp; Accompanying Video</h3><small>2026-11-12</small> <span class="tag">Unresolved</span><p>Neither custom site nor accompanying video could be retrieved through web access. Retain as a possible existing visualization; validate the actual simulation before reuse.</p>',
+         '<h3>2.2 Cymatics Tone Lab &amp; Accompanying Video</h3><small>2026-11-12</small> <span class="tag">Related source recovered</span><p>The original private site was replaced by an open, modified version in E04.01. Retain as a possible existing visualization; validate the actual simulation before reuse.</p>', 'database 2.2 note')
+s = once(s, '<a href="https://cymatics-tone-lab-2684.jalam1001.chatgpt.site" target="_blank" rel="noopener noreferrer">https://cymatics-tone-lab-2684.jalam1001.chatgpt.site</a>',
+         '<a href="sections/01-science-of-sound-and-healing/index.html">Open version: E04.01 — Science of Sound and Healing</a>', 'database 2.2 link')
+s = once(s, '<strong>42</strong><small>original links</small>', '<strong>41</strong><small>original links</small>', 'database original links count')
 (DST / 'E04-auditory-therapeutics-research.html').write_text(s, encoding='utf-8')
 
 shutil.copyfile(SRC / 'README.md', DST / 'STRUCTURE-README.md')
